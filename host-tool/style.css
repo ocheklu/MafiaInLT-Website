@@ -280,9 +280,7 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 .who-wrap{display:flex;flex-direction:column;gap:6px}
 
 .spec-custom{margin-top:8px}
-.spec-top{display:flex;gap:6px;align-items:center}
-.spec-top>.spec-role{flex:1 1 auto;min-width:0}
-.spec-del{width:36px;height:var(--tap);flex:0 0 36px;color:var(--muted);font-size:.9rem;background:transparent}
+.spec-top>.spec-role{width:100%;color:var(--gold);letter-spacing:.06em}
 .spec-add-row{grid-column:1 / -1;padding-left:8px}
 
 /* ── Блок 3: заметки ─────────────────────────────────── */
@@ -526,12 +524,14 @@ body.day .day-overlay{
 }
 /* Кто уже за столом — золотым: видно, кого осталось посадить. */
 .pool-item.seated>span{color:var(--gold)}
+/* корзина — в верхнем левом углу, зеркально крестику закрытия */
 .pool-unseat{
-  align-self:flex-end;
+  position:absolute;top:0;left:0;
   width:var(--tap);height:var(--tap);
   display:flex;align-items:center;justify-content:center;
   color:var(--muted);background:transparent;
 }
+.pool-unseat:disabled{opacity:.25;pointer-events:none}
 .pool-unseat svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .pool-del{
   width:var(--tap);height:var(--tap);
@@ -539,6 +539,26 @@ body.day .day-overlay{
   font-size:.95rem;
   background:transparent;
 }
+
+/* ── Диалог «да / нет» ───────────────────────────────── */
+
+.ask{z-index:80}
+.ask-box{width:min(340px,88vw);gap:22px;padding:34px 30px 26px;align-items:stretch}
+.ask-text{
+  text-align:center;
+  font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--text);
+}
+.ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ask-no,.ask-yes{
+  min-height:var(--tap);
+  border-radius:var(--r);
+  font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;
+  background:transparent;
+}
+.ask-no{border:1px solid var(--line);color:var(--muted)}
+.ask-yes{border:1px solid var(--gold);color:var(--gold)}
+.ask-no:active,.ask-yes:active{transform:scale(.97);opacity:.75}
 
 .pin-close{
   position:absolute;top:0;right:0;

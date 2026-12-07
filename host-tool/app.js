@@ -359,8 +359,9 @@ function renderRoles() {
   SPEC_ROLES.forEach(function (r) { opts += '<option value="' + esc(r) + '">' + esc(r) + '</option>'; });
   opts += '<option value="__custom">Kita…</option>';
   S.specs.forEach(function (x, si) {
-    h += '<div class="rc spec-cell" data-s="' + si + '"><div class="spec-top"><select class="spec-role">' + opts + '</select>' +
-         (S.specs.length > 1 ? '<button type="button" class="spec-del">✕</button>' : '') + '</div>' +
+    /* удаление — пунктом в самом списке: крестик рядом отъедал ширину у названия роли */
+    h += '<div class="rc spec-cell" data-s="' + si + '"><div class="spec-top"><select class="spec-role">' + opts +
+         (S.specs.length > 1 ? '<option value="__del">✕ Pašalinti</option>' : '') + '</select></div>' +
          '<input class="spec-custom" type="text" placeholder="Vaidmuo" autocomplete="off" hidden></div>';
     h += '<div class="rc">' + sel('specs.' + si + '.kas', true) + '</div>';
     h += '<div class="rc">' + kaRow('specs.' + si + '.ka') + '</div>';
@@ -430,6 +431,11 @@ $('roles').addEventListener('change', function (e) {
   if (e.target.classList.contains('spec-role')) {
     var cell = e.target.closest('.spec-cell'), x = S.specs[+cell.dataset.s],
         inp = cell.querySelector('.spec-custom'), v = e.target.value;
+    if (v === '__del') {
+      S.specs.splice(+cell.dataset.s, 1);
+      save(); renderRoles(); refreshOptions();
+      return;
+    }
     if (v === '__custom') { x.role = inp.value || ' '; inp.hidden = false; inp.focus(); }
     else { x.role = v; inp.hidden = true; inp.value = ''; }
     save();
@@ -447,11 +453,6 @@ $('roles').addEventListener('click', function (e) {
     S.specs.push(newSpec());
     normalize(S); save(); renderRoles(); refreshOptions();
     return;
-  }
-  var del = e.target.closest('.spec-del');
-  if (del && S.specs.length > 1) {
-    S.specs.splice(+del.closest('.spec-cell').dataset.s, 1);
-    save(); renderRoles(); refreshOptions();
   }
 });
 
@@ -1047,6 +1048,29 @@ function renderPool() {
          '<button type="button" class="pool-del" data-n="' + esc(n) + '">✕</button></div>';
   });
   $('poolList').innerHTML = h;
+  /* корзине нечего делать, пока за столом никто не сидит — гаснет, а не молчит */
+  $('poolUnseat').disabled = !S.players.some(function (p) { return p.name; });
+}
+
+/* Свой диалог вместо confirm/prompt: системные окна выбиваются из оформления.
+   withInput — поле для слова. Возвращает Promise: false при отказе, иначе текст поля (или true). */
+function ask(text, withInput) {
+  var m = $('askModal'), inp = $('askInput');
+  $('askText').textContent = text;
+  inp.hidden = !withInput; inp.value = '';
+  m.hidden = false;
+  if (withInput) inp.focus();
+  return new Promise(function (res) {
+    function done(ok) {
+      m.hidden = true;
+      $('askYes').onclick = $('askNo').onclick = m.onclick = inp.onkeydown = null;
+      res(ok ? (withInput ? inp.value.trim() || false : true) : false);
+    }
+    $('askYes').onclick = function () { done(true); };
+    $('askNo').onclick = function () { done(false); };
+    m.onclick = function (e) { if (e.target === m) done(false); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') done(true); };
+  });
 }
 
 $('btnPool').addEventListener('click', function () {
@@ -1090,12 +1114,14 @@ $('poolList').addEventListener('click', function (e) {
 /* Все встают из-за стола, гости остаются в списке — рассадить заново. */
 $('poolUnseat').addEventListener('click', function () {
   if (!S.players.some(function (p) { return p.name; })) return;
-  if (!confirm('Išvalyti vietas?')) return;
-  S.players.forEach(function (p) { p.name = ''; });
-  save();
-  renderPool();
-  refreshNames();
-  refreshOptions();
+  ask('Išvalyti vietas?').then(function (ok) {
+    if (!ok) return;
+    S.players.forEach(function (p) { p.name = ''; });
+    save();
+    renderPool();
+    refreshNames();
+    refreshOptions();
+  });
 });
 
 /* Партия закончилась, компания та же: имена на местах, всё остальное с нуля. */
@@ -1171,9 +1197,13 @@ $('btnSend').addEventListener('click', function () {
   var key = '';
   try { key = localStorage.getItem(STATS_KEY) || ''; } catch (e) {}
   if (!key) {
-    key = (prompt('Slaptažodis') || '').trim();
-    if (!key) return;
+    ask('Slaptažodis', true).then(function (k) { if (k) sendStats(btn, sessions, k); });
+    return;
   }
+  sendStats(btn, sessions, key);
+});
+
+function sendStats(btn, sessions, key) {
   if (!S.batch) { S.batch = Date.now().toString(36); save(); }
   btn.disabled = true;
   btn.textContent = '…';
@@ -1195,33 +1225,37 @@ $('btnSend').addEventListener('click', function () {
   }).then(function () {
     setTimeout(function () { btn.disabled = false; sendLabel(); }, 2500);
   });
-});
+}
 
 $('btnSession').addEventListener('click', function () {
-  if (!confirm('Nauja sesija?')) return;
-  if (hasGame()) S.archive.push(snapshot(S.archive.length + 1));
-  clearGame();
-  save();
-  renderAll();
-  setMode('night');
-  setNotes(false);
+  ask('Nauja sesija?').then(function (ok) {
+    if (!ok) return;
+    if (hasGame()) S.archive.push(snapshot(S.archive.length + 1));
+    clearGame();
+    save();
+    renderAll();
+    setMode('night');
+    setNotes(false);
+  });
 });
 
 $('btnReset').addEventListener('click', function () {
-  if (!confirm('Naujas žaidimas?')) return;
-  clearGame();
-  S.date = '';
-  S.event = '';
-  S.pool = [];                       // гости прошлого мероприятия — новому не нужны
-  S.archive = [];
-  S.batch = '';
-  S.players = [];
-  for (var i = 0; i < START_PLAYERS; i++) S.players.push(newPlayer());
-  normalize(S);
-  save();
-  renderAll();
-  setMode('night');
-  setNotes(false);
+  ask('Naujas žaidimas?').then(function (ok) {
+    if (!ok) return;
+    clearGame();
+    S.date = '';
+    S.event = '';
+    S.pool = [];                       // гости прошлого мероприятия — новому не нужны
+    S.archive = [];
+    S.batch = '';
+    S.players = [];
+    for (var i = 0; i < START_PLAYERS; i++) S.players.push(newPlayer());
+    normalize(S);
+    save();
+    renderAll();
+    setMode('night');
+    setNotes(false);
+  });
 });
 
 /* ── Старт ──────────────────────────────────────────── */
