@@ -246,12 +246,13 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 
 .roles{
   display:grid;
-  grid-template-columns:minmax(120px,150px) minmax(140px,1fr) minmax(200px,1.6fr);
+  grid-template-columns:130px minmax(0,1fr) minmax(0,2fr);
   gap:0;
   margin-top:14px;
 }
 
-.rc{padding:12px 10px;border-top:1px solid var(--line-soft);min-width:0}
+.rc{padding:10px 8px;border-top:1px solid var(--line-soft);min-width:0}
+.roles select,.roles input{font-size:15px}
 .rc-head{
   padding:0 10px 8px;
   border:0;
@@ -262,25 +263,26 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 }
 
 .role-name{
-  font-size:.86rem;
-  letter-spacing:.1em;
+  display:flex;align-items:center;
+  min-height:calc(var(--tap) + 20px);
+  font-size:.8rem;
+  letter-spacing:.14em;
   color:var(--gold);
-  padding-top:10px;
 }
 
-.rk-wrap{display:flex;flex-wrap:wrap;gap:8px}
-.rk{display:flex;flex-direction:column;gap:3px;flex:1 1 110px;min-width:100px}
-.rk>span{font-size:.62rem;letter-spacing:.1em;color:#5e5e5e}
+/* четыре ночи в один ряд, ячейки равные; номер ночи — серым внутри пустой */
+.ka-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ka-grid>select{padding:0 20px 0 8px;background-position:right 6px center}
+.roles select:invalid{color:#5e5e5e}
 
-/* три места мафии в ряд; на узком экране переносятся */
-.who-wrap{display:flex;flex-wrap:wrap;gap:8px}
-.who-wrap>.psel{flex:1 1 120px;min-width:110px}
+/* три места мафии столбиком */
+.who-wrap{display:flex;flex-direction:column;gap:6px}
 
 .spec-custom{margin-top:8px}
 .spec-top{display:flex;gap:6px;align-items:center}
 .spec-top>.spec-role{flex:1 1 auto;min-width:0}
 .spec-del{width:36px;height:var(--tap);flex:0 0 36px;color:var(--muted);font-size:.9rem;background:transparent}
-.spec-add-row{grid-column:1 / -1}
+.spec-add-row{grid-column:1 / -1;padding-left:8px}
 
 /* ── Блок 3: заметки ─────────────────────────────────── */
 
@@ -645,7 +647,7 @@ html.unlocked .gate{display:none}
     min-height:30px!important;
   }
   .vote{height:30px}
-  .tbl th,.rc-head,.rk>span,.role-name{color:#000}
+  .tbl th,.rc-head,.role-name{color:#000}
   .role-name{font-weight:500}
   .rc{border-top:1px solid #000}
   .notes{min-height:70mm}

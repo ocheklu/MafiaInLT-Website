@@ -7,7 +7,7 @@
 var KEY = 'mafiaHostTool.v1';
 
 /* Список спец-ролей. Правится здесь — больше нигде не дублируется. */
-var SPEC_ROLES = ['Advokatas', 'Kupidonas', 'Duobkasys', 'Baba Vanga',
+var SPEC_ROLES = ['Kupidonas', 'Duobkasys', 'Baba Vanga',
                   'Naktinė viešnia', 'Pamišėlis', 'Barmenas', 'Riteris'];
 
 var START_PLAYERS = 10,
@@ -41,6 +41,7 @@ function fresh() {
     mafia:   { kas: [], ka: [] },
     sheriff: { kas: '', ka: '' },
     doctor:  { kas: '', ka: [] },
+    lawyer:  { kas: '' },
     specs:   [newSpec()],
     notes: '',
     winner: '',
@@ -119,7 +120,7 @@ function load() {
   if (Array.isArray(st.players)) base.players = st.players;
   if (Array.isArray(st.specs)) base.specs = st.specs;
   else if (st.spec && typeof st.spec === 'object') base.specs = [st.spec];   // старое состояние: одна доп-роль
-  ['mafia', 'sheriff', 'doctor'].forEach(function (k) {
+  ['mafia', 'sheriff', 'doctor', 'lawyer'].forEach(function (k) {
     if (st[k] && typeof st[k] === 'object') {
       for (var f in base[k]) if (st[k][f] !== undefined) base[k][f] = st[k][f];
     }
@@ -322,15 +323,15 @@ window.addEventListener('resize', closeNumpad);
 
 /* who=true — колонка KAS?: из такого списка выпадают игроки, уже занятые
    другой ролью. KĄ? остаётся полным — лечить и проверять можно кого угодно. */
-function sel(path, who) {
-  return '<select class="psel' + (who ? ' who' : '') + '" data-path="' + path + '"></select>';
+/* ph — номер ночи серым внутри пустой ячейки вместо отдельной подписи */
+function sel(path, who, ph) {
+  return '<select class="psel' + (who ? ' who' : '') + '" data-path="' + path + '"' +
+         (ph ? ' data-ph="' + ph + '" required' : '') + '></select>';
 }
 
 function kaRow(path) {
-  var h = '<div class="rk-wrap">';
-  for (var i = 0; i < NIGHTS; i++) {
-    h += '<label class="rk"><span>#' + (i + 1) + '</span>' + sel(path + '.' + i) + '</label>';
-  }
+  var h = '<div class="ka-grid">';
+  for (var i = 0; i < NIGHTS; i++) h += sel(path + '.' + i, false, i + 1);
   return h + '</div>';
 }
 
@@ -344,13 +345,17 @@ function renderRoles() {
   h += '<div class="rc"><div class="who-wrap">' + slots + '</div></div>';
   h += '<div class="rc">' + kaRow('mafia.ka') + '</div>';
 
-  h += '<div class="rc role-name">SHERIFF</div>';
-  h += '<div class="rc">' + sel('sheriff.kas', true) + '</div>';
-  h += '<div class="rc">' + sel('sheriff.ka') + '</div>';
-
   h += '<div class="rc role-name">DOCTOR</div>';
   h += '<div class="rc">' + sel('doctor.kas', true) + '</div>';
   h += '<div class="rc">' + kaRow('doctor.ka') + '</div>';
+
+  h += '<div class="rc role-name">SHERIFF</div>';
+  h += '<div class="rc">' + sel('sheriff.kas', true) + '</div>';
+  h += '<div class="rc"><div class="ka-grid">' + sel('sheriff.ka') + '</div></div>';
+
+  h += '<div class="rc role-name">LAWYER</div>';
+  h += '<div class="rc">' + sel('lawyer.kas', true) + '</div>';
+  h += '<div class="rc"></div>';
 
   var opts = '<option value="">Vaidmuo</option>';
   SPEC_ROLES.forEach(function (r) { opts += '<option value="' + esc(r) + '">' + esc(r) + '</option>'; });
@@ -362,7 +367,7 @@ function renderRoles() {
     h += '<div class="rc">' + sel('specs.' + si + '.kas', true) + '</div>';
     h += '<div class="rc">' + kaRow('specs.' + si + '.ka') + '</div>';
   });
-  h += '<div class="rc spec-add-row"><button type="button" class="act" id="btnAddSpec">+ Vaidmuo</button></div>';
+  h += '<div class="rc spec-add-row"><button type="button" class="act act-min" id="btnAddSpec" aria-label="Vaidmuo">+</button></div>';
 
   $('roles').innerHTML = h;
   syncSpec();
@@ -414,6 +419,7 @@ function refreshOptions() {
   Array.prototype.forEach.call(all, function (s2) {
     var path = s2.dataset.path, v = getPath(path) || '';
     s2.innerHTML = s2.classList.contains('who') ? opts(path) : full;
+    if (s2.dataset.ph) s2.options[0].textContent = s2.dataset.ph;
     s2.value = v;
   });
 }
@@ -1105,6 +1111,7 @@ function clearGame() {
   S.mafia   = { kas: [], ka: [] };
   S.sheriff = { kas: '', ka: '' };
   S.doctor  = { kas: '', ka: [] };
+  S.lawyer  = { kas: '' };
   S.specs   = [newSpec()];
   S.notes = '';
   S.winner = '';
@@ -1127,6 +1134,7 @@ function snapshot(n) {
   S.mafia.kas.forEach(function (id) { if (id) { role[id] = 'Mafija'; team[id] = 'Mafija'; } });
   if (S.sheriff.kas) role[S.sheriff.kas] = 'Šerifas';
   if (S.doctor.kas) role[S.doctor.kas] = 'Daktaras';
+  if (S.lawyer.kas) role[S.lawyer.kas] = 'Advokatas';
   S.specs.forEach(function (x) { if (x.kas && x.role.trim()) role[x.kas] = x.role.trim(); });
 
   var players = S.players.filter(function (p) { return p.name; }).map(function (p) {
