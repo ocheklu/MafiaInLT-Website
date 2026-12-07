@@ -253,6 +253,8 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 
 .rc{padding:10px 8px;border-top:1px solid var(--line-soft);min-width:0}
 .roles select,.roles input{font-size:15px}
+/* «Ką?» — каждая третья ячейка сетки: тонкая черта отделяет её от «Kas?» */
+.roles>.rc:nth-child(3n){border-left:1px solid var(--line);padding-left:12px}
 .rc-head{
   padding:0 10px 8px;
   border:0;
