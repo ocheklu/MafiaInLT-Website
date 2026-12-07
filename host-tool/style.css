@@ -227,6 +227,9 @@ tr.is-dead .pname{text-decoration:line-through;color:#6a6a6a}
   filter:grayscale(1);
 }
 tr.is-dead .dead{opacity:1;filter:none;border-color:var(--gold)}
+/* убитый вне игры: строка гаснет целиком, череп остаётся ярким — снять отметку */
+tr.is-dead td:not(.c-dead){opacity:.28}
+.vote:disabled,.pname:disabled{pointer-events:none}
 
 .vote{
   width:50px;height:var(--tap);
@@ -274,6 +277,10 @@ tr.is-dead .dead{opacity:1;filter:none;border-color:var(--gold)}
 .who-wrap>.psel{flex:1 1 120px;min-width:110px}
 
 .spec-custom{margin-top:8px}
+.spec-top{display:flex;gap:6px;align-items:center}
+.spec-top>.spec-role{flex:1 1 auto;min-width:0}
+.spec-del{width:36px;height:var(--tap);flex:0 0 36px;color:var(--muted);font-size:.9rem;background:transparent}
+.spec-add-row{grid-column:1 / -1}
 
 /* ── Блок 3: заметки ─────────────────────────────────── */
 
@@ -516,6 +523,13 @@ body.day .day-overlay{
 }
 /* Кто уже за столом — золотым: видно, кого осталось посадить. */
 .pool-item.seated>span{color:var(--gold)}
+.pool-unseat{
+  align-self:flex-end;
+  width:var(--tap);height:var(--tap);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);background:transparent;
+}
+.pool-unseat svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .pool-del{
   width:var(--tap);height:var(--tap);
   color:var(--muted);
@@ -573,7 +587,7 @@ html.unlocked .gate{display:none}
 /* ── Отклик на тап ───────────────────────────────────── */
 
 .tool:active,.act:active,.tab:active,.cfg:active,.vote:active,
-.dead:active,.eye:active,.key:active,.pin-key:active,.pl-tab:active,.pool-del:active,.sp-btn:active,.sp-row:active{
+.dead:active,.eye:active,.key:active,.pin-key:active,.pl-tab:active,.pool-del:active,.pool-unseat:active,.sp-btn:active,.sp-row:active{
   background:#1d1d1d;
   transition:background-color 80ms;
 }

@@ -11,7 +11,7 @@ var SPEC_ROLES = ['Advokatas', 'Kupidonas', 'Duobkasys', 'Baba Vanga',
                   'Naktinė viešnia', 'Pamišėlis', 'Barmenas', 'Riteris'];
 
 var START_PLAYERS = 10,
-    START_ROUNDS  = 5,
+    START_ROUNDS  = 4,
     MAX_ROUNDS    = 12,
     MAFIA_MAX     = 3,
     PIN_LEN       = 4,
@@ -27,6 +27,8 @@ var $ = function (id) { return document.getElementById(id); };
 
 function newPlayer() { return { id: 'p' + (seq++), name: '', dead: false, votes: [] }; }
 
+function newSpec() { return { role: '', kas: '', ka: [] }; }
+
 function fit(arr, n) {
   while (arr.length < n) arr.push('');
   arr.length = n;
@@ -38,7 +40,7 @@ function fresh() {
     mafia:   { kas: [], ka: [] },
     sheriff: { kas: '', ka: '' },
     doctor:  { kas: '', ka: [] },
-    spec:    { role: '', kas: '', ka: [] },
+    specs:   [newSpec()],
     notes: '',
     winner: '',
     archive: [],
@@ -89,7 +91,15 @@ function normalize(st) {
   fit(st.mafia.kas, MAFIA_MAX);
   fit(st.mafia.ka,  st.rounds);
   fit(st.doctor.ka, st.rounds);
-  fit(st.spec.ka,   st.rounds);
+  if (!Array.isArray(st.specs) || !st.specs.length) st.specs = [newSpec()];
+  st.specs = st.specs.map(function (x) {
+    x = (x && typeof x === 'object') ? x : {};
+    var o = { role: typeof x.role === 'string' ? x.role : '',
+              kas:  typeof x.kas  === 'string' ? x.kas  : '',
+              ka:   Array.isArray(x.ka) ? x.ka : [] };
+    fit(o.ka, st.rounds);
+    return o;
+  });
 }
 
 function load() {
@@ -106,7 +116,9 @@ function load() {
   ['date', 'event', 'notes', 'pin', 'winner', 'batch'].forEach(function (k) { if (typeof st[k] === 'string') base[k] = st[k]; });
   if (st.rounds) base.rounds = st.rounds;
   if (Array.isArray(st.players)) base.players = st.players;
-  ['mafia', 'sheriff', 'doctor', 'spec'].forEach(function (k) {
+  if (Array.isArray(st.specs)) base.specs = st.specs;
+  else if (st.spec && typeof st.spec === 'object') base.specs = [st.spec];   // старое состояние: одна доп-роль
+  ['mafia', 'sheriff', 'doctor'].forEach(function (k) {
     if (st[k] && typeof st[k] === 'object') {
       for (var f in base[k]) if (st[k][f] !== undefined) base[k][f] = st[k][f];
     }
@@ -163,11 +175,11 @@ function renderTable() {
   S.players.forEach(function (p, i) {
     b += '<tr class="' + (p.dead ? 'is-dead' : '') + '" data-p="' + p.id + '">';
     b += '<td class="c-num">' + (i + 1) + '</td>';
-    b += '<td class="c-name"><select class="pname"></select></td>';
+    b += '<td class="c-name"><select class="pname"' + (p.dead ? ' disabled' : '') + '></select></td>';
     b += '<td class="c-dead"><button type="button" class="dead">💀</button></td>';
     for (var r = 0; r < S.rounds; r++) {
       b += '<td class="c-v"><button type="button" class="vote' + (p.votes[r] !== '' ? ' on' : '') +
-           '" data-r="' + r + '">' + esc(p.votes[r]) + '</button></td>';
+           '" data-r="' + r + '"' + (p.dead ? ' disabled' : '') + '>' + esc(p.votes[r]) + '</button></td>';
     }
     b += '</tr>';
   });
@@ -223,11 +235,14 @@ $('tbPlayers').addEventListener('click', function (e) {
   if (e.target.classList.contains('dead')) {
     p.dead = !p.dead;
     tr.classList.toggle('is-dead', p.dead);
+    /* убитый вне игры: его имя и голоса не нажимаются, пока череп не снят */
+    Array.prototype.forEach.call(tr.querySelectorAll('.vote, .pname'), function (el) { el.disabled = p.dead; });
+    if (p.dead) closeNumpad();
     save();
     refreshOptions();
     return;
   }
-  if (e.target.classList.contains('vote')) openNumpad(e.target, p);
+  if (e.target.classList.contains('vote') && !p.dead) openNumpad(e.target, p);
 });
 
 $('btnAddPlayer').addEventListener('click', function () {
@@ -254,7 +269,7 @@ $('btnDelRound').addEventListener('click', function () {
   if (S.rounds <= 1) return;
   var i = S.rounds - 1, used = false;
   S.players.forEach(function (p) { if (p.votes[i] !== '') used = true; });
-  if (S.mafia.ka[i] || S.doctor.ka[i] || S.spec.ka[i]) used = true;
+  if (S.mafia.ka[i] || S.doctor.ka[i] || S.specs.some(function (x) { return x.ka[i]; })) used = true;
   if (used) return;
   S.rounds--;
   normalize(S); save(); renderTable(); renderRoles(); refreshOptions();
@@ -340,23 +355,28 @@ function renderRoles() {
   var opts = '<option value="">Vaidmuo</option>';
   SPEC_ROLES.forEach(function (r) { opts += '<option value="' + esc(r) + '">' + esc(r) + '</option>'; });
   opts += '<option value="__custom">Kita…</option>';
-  h += '<div class="rc"><select id="specRole">' + opts + '</select>' +
-       '<input class="spec-custom" id="specCustom" type="text" placeholder="Vaidmuo" autocomplete="off" hidden></div>';
-  h += '<div class="rc">' + sel('spec.kas', true) + '</div>';
-  h += '<div class="rc">' + kaRow('spec.ka') + '</div>';
+  S.specs.forEach(function (x, si) {
+    h += '<div class="rc spec-cell" data-s="' + si + '"><div class="spec-top"><select class="spec-role">' + opts + '</select>' +
+         (S.specs.length > 1 ? '<button type="button" class="spec-del">✕</button>' : '') + '</div>' +
+         '<input class="spec-custom" type="text" placeholder="Vaidmuo" autocomplete="off" hidden></div>';
+    h += '<div class="rc">' + sel('specs.' + si + '.kas', true) + '</div>';
+    h += '<div class="rc">' + kaRow('specs.' + si + '.ka') + '</div>';
+  });
+  h += '<div class="rc spec-add-row"><button type="button" class="act" id="btnAddSpec">+ Vaidmuo</button></div>';
 
   $('roles').innerHTML = h;
   syncSpec();
 }
 
 function syncSpec() {
-  var r = S.spec.role || '',
-      isList = SPEC_ROLES.indexOf(r) !== -1,
-      selEl = $('specRole'), inp = $('specCustom');
-  if (!selEl) return;
-  selEl.value = r === '' ? '' : (isList ? r : '__custom');
-  inp.hidden = !(r !== '' && !isList);
-  inp.value = isList ? '' : r;
+  Array.prototype.forEach.call(document.querySelectorAll('.spec-cell'), function (cell) {
+    var r = S.specs[+cell.dataset.s].role || '',
+        isList = SPEC_ROLES.indexOf(r) !== -1,
+        inp = cell.querySelector('.spec-custom');
+    cell.querySelector('.spec-role').value = r === '' ? '' : (isList ? r : '__custom');
+    inp.hidden = !(r !== '' && !isList);
+    inp.value = isList ? '' : r;
+  });
 }
 
 /* Опции всех dropdown'ов + чипы мафии. Значения — id игроков, поэтому
@@ -404,16 +424,32 @@ $('roles').addEventListener('change', function (e) {
     if (e.target.classList.contains('who')) refreshOptions();
     return;
   }
-  if (e.target.id === 'specRole') {
-    var v = e.target.value;
-    if (v === '__custom') { S.spec.role = $('specCustom').value || ' '; $('specCustom').hidden = false; $('specCustom').focus(); }
-    else { S.spec.role = v; $('specCustom').hidden = true; $('specCustom').value = ''; }
+  if (e.target.classList.contains('spec-role')) {
+    var cell = e.target.closest('.spec-cell'), x = S.specs[+cell.dataset.s],
+        inp = cell.querySelector('.spec-custom'), v = e.target.value;
+    if (v === '__custom') { x.role = inp.value || ' '; inp.hidden = false; inp.focus(); }
+    else { x.role = v; inp.hidden = true; inp.value = ''; }
     save();
   }
 });
 
 $('roles').addEventListener('input', function (e) {
-  if (e.target.id === 'specCustom') { S.spec.role = e.target.value; save(); }
+  if (e.target.classList.contains('spec-custom')) {
+    S.specs[+e.target.closest('.spec-cell').dataset.s].role = e.target.value; save();
+  }
+});
+
+$('roles').addEventListener('click', function (e) {
+  if (e.target.id === 'btnAddSpec') {
+    S.specs.push(newSpec());
+    normalize(S); save(); renderRoles(); refreshOptions();
+    return;
+  }
+  var del = e.target.closest('.spec-del');
+  if (del && S.specs.length > 1) {
+    S.specs.splice(+del.closest('.spec-cell').dataset.s, 1);
+    save(); renderRoles(); refreshOptions();
+  }
 });
 
 
@@ -1048,6 +1084,17 @@ $('poolList').addEventListener('click', function (e) {
   refreshOptions();
 });
 
+/* Все встают из-за стола, гости остаются в списке — рассадить заново. */
+$('poolUnseat').addEventListener('click', function () {
+  if (!S.players.some(function (p) { return p.name; })) return;
+  if (!confirm('Išvalyti vietas?')) return;
+  S.players.forEach(function (p) { p.name = ''; });
+  save();
+  renderPool();
+  refreshNames();
+  refreshOptions();
+});
+
 /* Партия закончилась, компания та же: имена на местах, всё остальное с нуля. */
 function clearGame() {
   S.rounds = START_ROUNDS;
@@ -1058,7 +1105,7 @@ function clearGame() {
   S.mafia   = { kas: [], ka: [] };
   S.sheriff = { kas: '', ka: '' };
   S.doctor  = { kas: '', ka: [] };
-  S.spec    = { role: '', kas: '', ka: [] };
+  S.specs   = [newSpec()];
   S.notes = '';
   S.winner = '';
   normalize(S);
@@ -1080,7 +1127,7 @@ function snapshot(n) {
   S.mafia.kas.forEach(function (id) { if (id) { role[id] = 'Mafija'; team[id] = 'Mafija'; } });
   if (S.sheriff.kas) role[S.sheriff.kas] = 'Šerifas';
   if (S.doctor.kas) role[S.doctor.kas] = 'Daktaras';
-  if (S.spec.kas && S.spec.role.trim()) role[S.spec.kas] = S.spec.role.trim();
+  S.specs.forEach(function (x) { if (x.kas && x.role.trim()) role[x.kas] = x.role.trim(); });
 
   var players = S.players.filter(function (p) { return p.name; }).map(function (p) {
     var t = team[p.id] || 'Miestas';
@@ -1098,7 +1145,7 @@ function snapshot(n) {
   for (var i = 0; i < S.rounds; i++) {
     add(i + 1, 'Mafija', mafia, S.mafia.ka[i]);
     add(i + 1, 'Daktaras', nameOf(S.doctor.kas), S.doctor.ka[i]);
-    if (S.spec.role.trim()) add(i + 1, S.spec.role.trim(), nameOf(S.spec.kas), S.spec.ka[i]);
+    S.specs.forEach(function (x) { if (x.role.trim()) add(i + 1, x.role.trim(), nameOf(x.kas), x.ka[i]); });
   }
   add('', 'Šerifas', nameOf(S.sheriff.kas), S.sheriff.ka);
 

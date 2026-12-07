@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- ?v= менять при каждой правке style.css или app.js: Pages кэширует их на 10 минут -->
-<link rel="stylesheet" href="style.css?v=20261030-9">
+<link rel="stylesheet" href="style.css?v=20261207-2">
 <script>try { if (localStorage.getItem('mafiaHostTool.gate') === 'ok') document.documentElement.classList.add('unlocked'); } catch (e) {}</script>
 </head>
 <body data-tab="sablonas">
@@ -29,6 +29,7 @@
   </symbol>
   <symbol id="ico-prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></symbol>
   <symbol id="ico-next" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></symbol>
+  <symbol id="ico-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
   <symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
   <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
 </svg>
@@ -166,6 +167,7 @@
       <button type="button" id="poolAdd" class="act act-min">+</button>
     </div>
     <div class="pool-list" id="poolList"></div>
+    <button type="button" id="poolUnseat" class="pool-unseat" aria-label="Išvalyti vietas"><svg><use href="#ico-trash"></use></svg></button>
   </div>
 </div>
 
@@ -184,6 +186,6 @@
   <div class="pin-grid" id="gateGrid"></div>
 </div>
 
-<script src="app.js?v=20261030-9"></script>
+<script src="app.js?v=20261207-2"></script>
 </body>
 </html>
