@@ -11,7 +11,8 @@ var SPEC_ROLES = ['Advokatas', 'Kupidonas', 'Duobkasys', 'Baba Vanga',
                   'Naktinė viešnia', 'Pamišėlis', 'Barmenas', 'Riteris'];
 
 var START_PLAYERS = 10,
-    START_ROUNDS  = 4,
+    START_ROUNDS  = 5,
+    NIGHTS        = 4,   // ячеек «кого» у ролей — всегда четыре, от числа раундов голосования не зависит
     MAX_ROUNDS    = 12,
     MAFIA_MAX     = 3,
     PIN_LEN       = 4,
@@ -89,15 +90,15 @@ function normalize(st) {
   if (!Array.isArray(st.mafia.kas)) st.mafia.kas = [];
   st.mafia.kas = st.mafia.kas.slice(0, MAFIA_MAX);
   fit(st.mafia.kas, MAFIA_MAX);
-  fit(st.mafia.ka,  st.rounds);
-  fit(st.doctor.ka, st.rounds);
+  fit(st.mafia.ka,  NIGHTS);
+  fit(st.doctor.ka, NIGHTS);
   if (!Array.isArray(st.specs) || !st.specs.length) st.specs = [newSpec()];
   st.specs = st.specs.map(function (x) {
     x = (x && typeof x === 'object') ? x : {};
     var o = { role: typeof x.role === 'string' ? x.role : '',
               kas:  typeof x.kas  === 'string' ? x.kas  : '',
               ka:   Array.isArray(x.ka) ? x.ka : [] };
-    fit(o.ka, st.rounds);
+    fit(o.ka, NIGHTS);
     return o;
   });
 }
@@ -253,7 +254,7 @@ $('btnAddPlayer').addEventListener('click', function () {
 /* «−» убирает последнюю строку, только если она пустая и строк больше стартовых */
 $('btnDelPlayer').addEventListener('click', function () {
   var p = S.players[S.players.length - 1];
-  if (S.players.length <= START_PLAYERS || !p) return;
+  if (S.players.length <= 1 || !p) return;
   if (p.name || p.dead || p.votes.some(function (v) { return v !== ''; })) return;
   S.players.pop(); save(); renderTable(); refreshOptions();
 });
@@ -269,7 +270,6 @@ $('btnDelRound').addEventListener('click', function () {
   if (S.rounds <= 1) return;
   var i = S.rounds - 1, used = false;
   S.players.forEach(function (p) { if (p.votes[i] !== '') used = true; });
-  if (S.mafia.ka[i] || S.doctor.ka[i] || S.specs.some(function (x) { return x.ka[i]; })) used = true;
   if (used) return;
   S.rounds--;
   normalize(S); save(); renderTable(); renderRoles(); refreshOptions();
@@ -328,7 +328,7 @@ function sel(path, who) {
 
 function kaRow(path) {
   var h = '<div class="rk-wrap">';
-  for (var i = 0; i < S.rounds; i++) {
+  for (var i = 0; i < NIGHTS; i++) {
     h += '<label class="rk"><span>#' + (i + 1) + '</span>' + sel(path + '.' + i) + '</label>';
   }
   return h + '</div>';
@@ -1142,7 +1142,7 @@ function snapshot(n) {
   var nights = [];
   function add(round, r, kas, ka) { if (ka) nights.push({ round: round, role: r, kas: kas, ka: nameOf(ka) }); }
   var mafia = S.mafia.kas.filter(Boolean).map(nameOf).join(', ');
-  for (var i = 0; i < S.rounds; i++) {
+  for (var i = 0; i < NIGHTS; i++) {
     add(i + 1, 'Mafija', mafia, S.mafia.ka[i]);
     add(i + 1, 'Daktaras', nameOf(S.doctor.kas), S.doctor.ka[i]);
     S.specs.forEach(function (x) { if (x.role.trim()) add(i + 1, x.role.trim(), nameOf(x.kas), x.ka[i]); });
