@@ -16,7 +16,7 @@ var START_PLAYERS = 10,
     MAX_ROUNDS    = 12,
     MAFIA_MAX     = 3,
     PIN_LEN       = 4,
-    PL_COUNT      = 3;
+    PL_COUNT      = 4;
 
 var S = null,          // состояние
     mode = 'night',    // только в памяти: при каждой загрузке — Naktis
