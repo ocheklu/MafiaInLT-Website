@@ -6174,8 +6174,8 @@ section {
 }
 
 /* На десктопе панели делят ширину и раздвигаются под курсором, на
-   телефоне это лента по одному портрету — там свайп привычнее. */
-@media (min-width: 769px) {
+   телефоне и планшете это лента по одному портрету — там свайп привычнее. */
+@media (min-width: 1025px) {
     /* На десктопе подпись и описание лежат на кадре, как было до правок
        для телефона: фото занимает всю панель, текст выезжает снизу, а имя
        поднимается, освобождая ему место. */
@@ -6358,7 +6358,7 @@ section {
 /* Десктоп: цвет и высота описания. Стоит ниже базового .host-panel-text
    и ниже блока ховера намеренно — медиазапрос специфичности не добавляет,
    и оттуда color: #666 перебивал белый (тёмное на тёмном кадре). */
-@media (min-width: 769px) {
+@media (min-width: 1025px) {
     .host-panel-text {
         color: rgba(255, 255, 255, 0.92);
         /* Базовое правило ниже по файлу режет строку до 44ch, и описание
@@ -6375,7 +6375,7 @@ section {
     }
 }
 
-@media (min-width: 769px) and (hover: hover) {
+@media (min-width: 1025px) and (hover: hover) {
     .host-panel:hover .host-panel-text,
     .host-panel:focus-visible .host-panel-text {
         max-height: none;
@@ -7976,7 +7976,7 @@ section {
 .nav-submenu { list-style: none; margin: 0; padding: 0; }
 .nav-submenu a.active::after { display: none; }
 .nav-sub:has(a.active) > .nav-sub-toggle { color: var(--primary-color); }
-@media (min-width: 769px) {
+@media (min-width: 1025px) {
     .nav-sub { position: relative; }
     .nav-submenu {
         position: absolute; top: calc(100% + 14px); left: 50%; min-width: 200px;
@@ -8012,8 +8012,8 @@ section {
     }
     .nav-submenu a.active { color: #000; }
 }
-@media (hover: hover) and (min-width: 769px) { .nav-submenu a:hover { color: #000; transform: translateX(3px); } }
-@media (max-width: 768px) {
+@media (hover: hover) and (min-width: 1025px) { .nav-submenu a:hover { color: #000; transform: translateX(3px); } }
+@media (max-width: 1024.98px) {
     /* открытый список выше экрана — оверлей прокручивается, центровка через auto-отступы */
     .nav-menu { overflow-y: auto; justify-content: flex-start; }
     .nav-menu > li:first-child { margin-top: auto !important; }
@@ -8038,4 +8038,97 @@ section {
 }
 @media (prefers-reduced-motion: reduce) {
     .nav-submenu, .nav-submenu li, .nav-submenu a, .nav-sub-chev, .nav-menu > li.nav-sub { transition: none !important; }
+}
+
+/* ===========================
+   ПЛАНШЕТ 769–1024px (с 2026-12-07)
+   Шапка — тот же полноэкранный оверлей по гамбургеру, что на телефоне:
+   литовские пункты в одну строку не помещаются, глобус уезжал за край и
+   страница качалась вбок. Блок ограничен с обеих сторон — телефон (≤768)
+   и десктоп (≥1025) он не трогает. Подменю для этого диапазона включено
+   правкой границ его медиазапросов выше (1025 / 1024).
+   =========================== */
+@media (min-width: 768.02px) and (max-width: 1024.98px) {
+    .nav-menu {
+        position: fixed;
+        inset: 0;
+        background-color: #000;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+        padding: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        z-index: 999;
+    }
+    .nav-menu li {
+        text-align: center;
+        margin: 0 !important;
+        opacity: 0;
+        transform: translateY(14px);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .nav-menu-logo { display: block; margin-bottom: 1.6rem !important; }
+    .nav-menu-logo img { display: block; width: 72px; height: 72px; margin: 0 auto; }
+    .nav-menu a {
+        font-size: 1.7rem !important;
+        padding: 12px 32px !important;
+        display: block;
+        color: rgba(255, 255, 255, 0.5) !important;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        transition: color 0.25s ease;
+    }
+    .nav-menu a.active { color: #fff !important; background: transparent !important; border-radius: 0; margin: 0 !important; }
+    .nav-menu a.active::after { display: none; }
+    .nav-menu a[href^="/online/"] {
+        color: #e6c878 !important;
+        background: none;
+        background-image: none;
+        border: none;
+        border-radius: 0;
+        padding: 12px 32px !important;
+        margin-top: 0;
+        opacity: 1;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+    }
+    .nav-menu.active { opacity: 1; pointer-events: all; }
+    .nav-menu.active li { opacity: 1; transform: translateY(0); }
+    .nav-menu.active li:nth-child(1) { transition-delay: 0.04s; }
+    .nav-menu.active li:nth-child(2) { transition-delay: 0.08s; }
+    .nav-menu.active li:nth-child(3) { transition-delay: 0.12s; }
+    .nav-menu.active li:nth-child(4) { transition-delay: 0.16s; }
+    .nav-menu.active li:nth-child(5) { transition-delay: 0.20s; }
+    .nav-menu.active li:nth-child(6) { transition-delay: 0.24s; }
+    .nav-menu.active li:nth-child(7) { transition-delay: 0.28s; }
+    .nav-menu.active li:nth-child(8) { transition-delay: 0.32s; }
+    body.menu-open { overflow: hidden; }
+    .language-switcher { order: 2; margin-left: auto; }
+    .lang-trigger { width: 44px; height: 44px; }
+    .lang-globe { width: 22px; height: 22px; }
+    .mobile-menu-toggle { display: flex; order: 3; z-index: 1001; }
+    .mobile-menu-toggle.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); background-color: #fff; }
+    .mobile-menu-toggle.active span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .mobile-menu-toggle.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); background-color: #fff; }
+
+    /* paslaugos, ведущие — как на телефоне: лента по одному портрету,
+       имя и звание на кадре, описание под фото. Ховер-раскладка десктопа
+       на сенсорном экране описание не открывала вовсе. */
+    .hosts-panels .host-panel { flex: 0 0 100%; height: auto; }
+    .host-media { height: auto; }
+    .host-panel img { position: static; height: auto; aspect-ratio: 4 / 5; max-height: 58vh; object-fit: cover; filter: grayscale(0%); }
+    .host-panel-body { padding: 1.2rem; }
+    .host-caption { padding: 1.1rem 1.2rem; }
+    .host-caption .host-name { color: #fff; }
+    .host-caption .host-role { color: rgba(255, 255, 255, 0.85); }
+    .host-panel-text { max-height: none; max-width: none; margin-top: 1rem; opacity: 1; font-size: 0.95rem; line-height: 1.6; color: #666; }
+
+    /* строка разделов paslaugos: в русской копии при 820px шире экрана — лента со свайпом, как на телефоне */
+    .page-anchors .container { justify-content: flex-start; gap: 1.6rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .page-anchors .container::-webkit-scrollbar { display: none; }
+    /* помещается — стоит по центру, как раньше; не помещается — крутится с первого пункта */
+    .page-anchors .container > a:first-child { margin-left: auto; }
+    .page-anchors .container > a:last-child { margin-right: auto; }
 }

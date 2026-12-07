@@ -336,3 +336,15 @@
         font-size: 1.7rem;
     }
 }
+
+/* Планшет 969–1024px: колонки 450 + 500 с отступами шире экрана, страница
+   качалась на ~20px. Ужимаем только в этом диапазоне, ниже 968 работает
+   свой одноколоночный блок, выше 1024 — как было. */
+@media (min-width: 969px) and (max-width: 1024.98px) {
+    .about-container { grid-template-columns: minmax(0, 450px) minmax(0, 1fr); }
+    .about-content { width: auto; }
+    .about-image { width: 100%; height: auto; aspect-ratio: 1; }
+    /* «Klubo formatas»: текст слева, стопка карт справа фиксированной ширины 450 */
+    .about-section.light-gray .about-container { grid-template-columns: minmax(0, 1fr) minmax(0, 450px); }
+    .cards-stack { width: 100%; margin-left: 0; }
+}

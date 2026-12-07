@@ -1057,9 +1057,9 @@ window.addEventListener('click', function(e) {
     if (!panels.length) return;
 
     function measure() {
-        // На телефоне описание лежит под фото обычным потоком — там
-        // переменная не нужна, и мерить нечего.
-        if (window.innerWidth < 769) {
+        // На телефоне и планшете описание лежит под фото обычным потоком —
+        // там переменная не нужна, и мерить нечего.
+        if (window.innerWidth < 1025) {
             panels.forEach(function (panel) {
                 panel.style.removeProperty('--host-text-h');
                 const text = panel.querySelector('.host-panel-text');
@@ -1246,7 +1246,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!sub || !menu) return;
     var tg = sub.querySelector('.nav-sub-toggle');
     var burger = document.querySelector('.mobile-menu-toggle');
-    var mq = window.matchMedia('(max-width: 768px)');
+    var mq = window.matchMedia('(max-width: 1024.98px)');
     menu.addEventListener('click', function (e) {
         if (!mq.matches || !e.target.closest('.nav-sub-toggle')) return;
         e.preventDefault();
