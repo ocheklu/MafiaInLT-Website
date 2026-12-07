@@ -335,38 +335,39 @@ function kaRow(path) {
 
 function renderRoles() {
   var h = '';
-  h += '<div class="rc rc-head">VAIDMUO</div><div class="rc rc-head">KAS?</div><div class="rc rc-head">KĄ?</div>';
+  /* каждая роль — своя карточка .rrow; «Ką?» внутри неё на тёмной подложке */
+  h += '<div class="rrow rr-head"><div class="rc rc-head">VAIDMUO</div><div class="rc rc-head">KAS?</div><div class="rc rc-head">KĄ?</div></div>';
 
-  h += '<div class="rc role-name">MAFIA</div>';
+  h += '<div class="rrow"><div class="rc role-name">MAFIA</div>';
   var slots = '';
   for (var m = 0; m < MAFIA_MAX; m++) slots += sel('mafia.kas.' + m, true);
   h += '<div class="rc"><div class="who-wrap">' + slots + '</div></div>';
-  h += '<div class="rc">' + kaRow('mafia.ka') + '</div>';
+  h += '<div class="rc">' + kaRow('mafia.ka') + '</div></div>';
 
-  h += '<div class="rc role-name">DOCTOR</div>';
+  h += '<div class="rrow"><div class="rc role-name">DOCTOR</div>';
   h += '<div class="rc">' + sel('doctor.kas', true) + '</div>';
-  h += '<div class="rc">' + kaRow('doctor.ka') + '</div>';
+  h += '<div class="rc">' + kaRow('doctor.ka') + '</div></div>';
 
-  h += '<div class="rc role-name">SHERIFF</div>';
+  h += '<div class="rrow"><div class="rc role-name">SHERIFF</div>';
   h += '<div class="rc">' + sel('sheriff.kas', true) + '</div>';
-  h += '<div class="rc"><div class="ka-grid">' + sel('sheriff.ka') + '</div></div>';
+  h += '<div class="rc"><div class="ka-grid">' + sel('sheriff.ka') + '</div></div></div>';
 
-  h += '<div class="rc role-name">LAWYER</div>';
+  h += '<div class="rrow"><div class="rc role-name">LAWYER</div>';
   h += '<div class="rc">' + sel('lawyer.kas', true) + '</div>';
-  h += '<div class="rc"></div>';
+  h += '<div class="rc"></div></div>';
 
   var opts = '<option value="">Vaidmuo</option>';
   SPEC_ROLES.forEach(function (r) { opts += '<option value="' + esc(r) + '">' + esc(r) + '</option>'; });
   opts += '<option value="__custom">Kita…</option>';
   S.specs.forEach(function (x, si) {
     /* удаление — пунктом в самом списке: крестик рядом отъедал ширину у названия роли */
-    h += '<div class="rc spec-cell" data-s="' + si + '"><div class="spec-top"><select class="spec-role">' + opts +
+    h += '<div class="rrow"><div class="rc spec-cell" data-s="' + si + '"><div class="spec-top"><select class="spec-role">' + opts +
          (S.specs.length > 1 ? '<option value="__del">✕ Pašalinti</option>' : '') + '</select></div>' +
          '<input class="spec-custom" type="text" placeholder="Vaidmuo" autocomplete="off" hidden></div>';
     h += '<div class="rc">' + sel('specs.' + si + '.kas', true) + '</div>';
-    h += '<div class="rc">' + kaRow('specs.' + si + '.ka') + '</div>';
+    h += '<div class="rc">' + kaRow('specs.' + si + '.ka') + '</div></div>';
   });
-  h += '<div class="rc spec-add-row"><button type="button" class="act act-min" id="btnAddSpec" aria-label="Vaidmuo">+</button></div>';
+  h += '<div class="spec-add-row"><button type="button" class="act act-min" id="btnAddSpec" aria-label="Vaidmuo">+</button></div>';
 
   $('roles').innerHTML = h;
   syncSpec();

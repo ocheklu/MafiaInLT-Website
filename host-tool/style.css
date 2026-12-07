@@ -244,17 +244,21 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 
 /* ── Блок 2: роли ────────────────────────────────────── */
 
-.roles{
+.roles{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+
+/* роль — карточка светлее блока; «Ką?» — тёмная подложка внутри, вместо черты */
+.rrow{
   display:grid;
   grid-template-columns:130px minmax(0,1fr) minmax(0,2fr);
-  gap:0;
-  margin-top:14px;
+  background:#151515;
+  border-radius:var(--r);
+  overflow:hidden;
 }
+.rrow>.rc:last-child{background:#0b0b0b;padding-left:12px}
+.rr-head,.rr-head>.rc:last-child{background:none}
 
-.rc{padding:10px 8px;border-top:1px solid var(--line-soft);min-width:0}
+.rc{padding:10px 8px;min-width:0}
 .roles select,.roles input{font-size:15px}
-/* «Ką?» — каждая третья ячейка сетки: тонкая черта отделяет её от «Kas?» */
-.roles>.rc:nth-child(3n){border-left:1px solid var(--line);padding-left:12px}
 .rc-head{
   padding:0 10px 8px;
   border:0;
@@ -281,7 +285,7 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 
 .spec-custom{margin-top:8px}
 .spec-top>.spec-role{width:100%;color:var(--gold);letter-spacing:.06em}
-.spec-add-row{grid-column:1 / -1;padding-left:8px}
+.spec-add-row{padding:4px 0 0 8px}
 
 /* ── Блок 3: заметки ─────────────────────────────────── */
 
@@ -670,7 +674,8 @@ html.unlocked .gate{display:none}
   .vote{height:30px}
   .tbl th,.rc-head,.role-name{color:#000}
   .role-name{font-weight:500}
-  .rc{border-top:1px solid #000}
+  .rrow,.rrow>.rc:last-child{background:none}
+  .rrow{border-top:1px solid #000;border-radius:0}
   .notes{min-height:70mm}
   tr.is-dead .pname{text-decoration:line-through}
 }
