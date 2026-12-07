@@ -226,8 +226,8 @@ tr.is-dead .pname{text-decoration:line-through;color:#6a6a6a}
   opacity:.3;
   filter:grayscale(1);
 }
-tr.is-dead .dead{opacity:1;filter:none;border-color:var(--gold)}
-/* убитый вне игры: строка гаснет целиком, череп остаётся ярким — снять отметку */
+tr.is-dead .dead{opacity:.28}
+/* убитый вне игры: строка гаснет целиком вместе с черепом; череп остаётся нажимаемым — снять отметку */
 tr.is-dead td:not(.c-dead){opacity:.28}
 .vote:disabled,.pname:disabled{pointer-events:none}
 
@@ -271,9 +271,8 @@ tr.is-dead td:not(.c-dead){opacity:.28}
 }
 
 /* четыре ночи в один ряд, ячейки равные; номер ночи — серым внутри пустой */
-.ka-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ka-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ka-grid>select{padding:0 20px 0 8px;background-position:right 6px center}
-.roles select:invalid{color:#5e5e5e}
 
 /* три места мафии столбиком */
 .who-wrap{display:flex;flex-direction:column;gap:6px}

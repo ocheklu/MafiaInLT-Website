@@ -323,15 +323,13 @@ window.addEventListener('resize', closeNumpad);
 
 /* who=true — колонка KAS?: из такого списка выпадают игроки, уже занятые
    другой ролью. KĄ? остаётся полным — лечить и проверять можно кого угодно. */
-/* ph — номер ночи серым внутри пустой ячейки вместо отдельной подписи */
-function sel(path, who, ph) {
-  return '<select class="psel' + (who ? ' who' : '') + '" data-path="' + path + '"' +
-         (ph ? ' data-ph="' + ph + '" required' : '') + '></select>';
+function sel(path, who) {
+  return '<select class="psel' + (who ? ' who' : '') + '" data-path="' + path + '"></select>';
 }
 
 function kaRow(path) {
   var h = '<div class="ka-grid">';
-  for (var i = 0; i < NIGHTS; i++) h += sel(path + '.' + i, false, i + 1);
+  for (var i = 0; i < NIGHTS; i++) h += sel(path + '.' + i);
   return h + '</div>';
 }
 
@@ -419,7 +417,6 @@ function refreshOptions() {
   Array.prototype.forEach.call(all, function (s2) {
     var path = s2.dataset.path, v = getPath(path) || '';
     s2.innerHTML = s2.classList.contains('who') ? opts(path) : full;
-    if (s2.dataset.ph) s2.options[0].textContent = s2.dataset.ph;
     s2.value = v;
   });
 }
