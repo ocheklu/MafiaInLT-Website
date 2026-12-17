@@ -360,6 +360,27 @@ body.day .day-overlay{
 .pl-row .pl-name{flex:0 0 34%}
 .pl-row .pl-url{flex:1 1 auto;min-width:0}
 
+/* Свои треки (пятый плейлист): «+» и корзина в строке, список под ней */
+.lc-row .pl-name{flex:1 1 auto;min-width:0}
+.lc-btn{
+  flex:0 0 var(--tap);width:var(--tap);height:var(--tap);
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);border-radius:var(--r);
+  background:transparent;color:var(--muted);
+}
+.lc-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.lc-btn:disabled{opacity:.25;pointer-events:none}
+.lc-btn.on{border-color:var(--gold);color:var(--gold)}
+.lc-list{display:flex;flex-direction:column;max-height:220px;overflow-y:auto;margin-top:-4px}
+.lc-list:empty{display:none}
+.lc-item{
+  padding:8px 10px;border-radius:var(--r);text-align:left;
+  color:var(--muted);font-size:.82rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lc-list.sel .lc-item{color:var(--text)}
+.lc-list.sel .lc-item.on{color:var(--gold);background:var(--panel-2)}
+
 .pl-tabs{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
 .pl-tabs:empty{display:none}
 .pl-tab{
@@ -614,7 +635,7 @@ html.unlocked .gate{display:none}
 /* ── Отклик на тап ───────────────────────────────────── */
 
 .tool:active,.act:active,.tab:active,.cfg:active,.vote:active,
-.dead:active,.eye:active,.key:active,.pin-key:active,.pl-tab:active,.pool-del:active,.pool-unseat:active,.sp-btn:active,.sp-row:active{
+.dead:active,.eye:active,.key:active,.pin-key:active,.pl-tab:active,.pool-del:active,.pool-unseat:active,.lc-btn:active,.lc-item:active,.sp-btn:active,.sp-row:active{
   background:#1d1d1d;
   transition:background-color 80ms;
 }

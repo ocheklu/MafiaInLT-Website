@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- ?v= менять при каждой правке style.css или app.js: Pages кэширует их на 10 минут -->
-<link rel="stylesheet" href="style.css?v=20261207-7">
+<link rel="stylesheet" href="style.css?v=20261217-1">
 <script>try { if (localStorage.getItem('mafiaHostTool.gate') === 'ok') document.documentElement.classList.add('unlocked'); } catch (e) {}</script>
 </head>
 <body data-tab="sablonas">
@@ -30,6 +30,7 @@
   <symbol id="ico-prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></symbol>
   <symbol id="ico-next" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></symbol>
   <symbol id="ico-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="ico-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="ico-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
   <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
 </svg>
@@ -120,6 +121,8 @@
       <div class="pl-row"><input type="text" class="pl-name" data-i="1" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="1" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"></div>
       <div class="pl-row"><input type="text" class="pl-name" data-i="2" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="2" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"></div>
       <div class="pl-row"><input type="text" class="pl-name" data-i="3" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="3" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"></div>
+      <div class="pl-row lc-row"><input type="text" class="pl-name" id="lcName" placeholder="Pavadinimas" autocomplete="off"><button type="button" class="lc-btn" id="lcAdd" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button><button type="button" class="lc-btn" id="lcDel" aria-label="Pašalinti dainas"><svg><use href="#ico-trash"></use></svg></button><input type="file" id="lcFile" accept="audio/*" multiple hidden></div>
+      <div class="lc-list" id="lcList"></div>
       <button type="button" id="btnCfgSave" class="act">Išsaugoti</button>
       <button type="button" id="btnSpOut" class="act" hidden>Atsijungti nuo Spotify</button>
     </div>
@@ -198,6 +201,6 @@
   <div class="pin-grid" id="gateGrid"></div>
 </div>
 
-<script src="app.js?v=20261207-8"></script>
+<script src="app.js?v=20261217-1"></script>
 </body>
 </html>

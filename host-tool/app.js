@@ -50,6 +50,7 @@ function fresh() {
     pool: [],
     playlists: [],
     plCur: 0,
+    locName: '',
     pin: ''
   };
   for (var i = 0; i < START_PLAYERS; i++) st.players.push(newPlayer());
@@ -76,7 +77,7 @@ function normalize(st) {
     };
   }
   st.playlists.length = PL_COUNT;
-  if (typeof st.plCur !== 'number' || st.plCur < 0 || st.plCur >= PL_COUNT) st.plCur = 0;
+  if (typeof st.plCur !== 'number' || st.plCur < 0 || st.plCur > PL_COUNT) st.plCur = 0;   // PL_COUNT — вкладка своих треков
 
   st.rounds = Math.max(1, Math.min(MAX_ROUNDS, (st.rounds | 0) || START_ROUNDS));
   if (!Array.isArray(st.players) || !st.players.length) st.players = [newPlayer()];
@@ -135,6 +136,7 @@ function load() {
     ];
   }
   if (typeof st.plCur === 'number') base.plCur = st.plCur;
+  if (typeof st.locName === 'string') base.locName = st.locName;
   if (!base.players.length) for (var i = 0; i < START_PLAYERS; i++) base.players.push(newPlayer());
   normalize(base);
   return base;
@@ -805,6 +807,7 @@ function spRefresh() {
   if (!sp) return;
   spApi('GET', '/me/player').then(function (j) {
     if (!j || !j.device) {
+      if (isLoc()) { spPlaying = false; return; }
       spPlaying = false; spPlayBtn(); spShow(null);
       spDur = spPos = 0; spSeekDraw();
       spStatus('');
@@ -812,6 +815,10 @@ function spRefresh() {
     }
     spDevice = j.device;
     spPlaying = !!j.is_playing;
+    /* Spotify включили в обход пульта — свой трек затихает. Первые секунды после
+       старта своего трека не считаем: опрос мог застать Spotify до паузы. */
+    if (spPlaying && locPlaying && Date.now() - locAt > 6000) locStop();
+    if (isLoc()) return;
     var cur = (j.item && j.item.uri) || '';
     if (cur !== spCurUri) { spCurUri = cur; spMark(true); }
     spPlayBtn();
@@ -825,8 +832,8 @@ function spRefresh() {
 }
 
 function spRender() {
-  $('spLogin').hidden = !!sp;
-  $('spRemote').hidden = !sp;
+  $('spLogin').hidden = !!sp || isLoc();
+  $('spRemote').hidden = !sp && !isLoc();
   $('btnSpOut').hidden = !sp;
   spShowList();
 }
@@ -910,6 +917,7 @@ function spMark(scroll) {
 }
 
 function spShowList() {
+  if (isLoc()) { locRenderList(); return; }
   var url = spCurUrl();
   spRenderList();
   if (!sp || !url || spLists[url] || spPending[url] || !spHasScope()) return;
@@ -923,8 +931,10 @@ function spShowList() {
 
 $('spList').addEventListener('click', function (e) {
   if (e.target.closest('[data-relogin]')) { spLogin(); return; }
+  if (isLoc()) { var r = e.target.closest('.sp-row'); if (r) locPlay(r.dataset.lid); return; }
   var b = e.target.closest('.sp-row'), L = spLists[spCurUrl()];
   if (!b || !L || !L.uri) return;
+  locStop();
   spCmd('PUT', '/me/player/play', { context_uri: L.uri, offset: { position: +b.dataset.pos } });
 });
 
@@ -935,6 +945,8 @@ $('btnSpOut').addEventListener('click', function () {
 });
 
 $('spPlay').addEventListener('click', function () {
+  if (isLoc()) { locToggle(); return; }
+  if (!spPlaying) locStop();
   spPos = spNowPos(); spAt = Date.now();
   spPlaying = !spPlaying;            // отвечаем сразу, не дожидаясь Spotify
   spPlayBtn();
@@ -961,13 +973,18 @@ function spSeekDraw() {
   $('spPos').textContent = mmss(p);
   $('spDur').textContent = mmss(spDur);
 }
-setInterval(function () { if (!document.hidden && spPlaying) spSeekDraw(); }, 500);
+setInterval(function () {
+  if (document.hidden) return;
+  if (isLoc()) locDraw(); else if (spPlaying) spSeekDraw();
+}, 500);
 
 $('spSeek').addEventListener('input', function () {
   spSeeking = true;                  // пока палец на полоске, опрос её не двигает
+  if (isLoc()) { $('spPos').textContent = mmss(this.value / 1000 * locDurMs()); return; }
   $('spPos').textContent = mmss(this.value / 1000 * spDur);
 });
 $('spSeek').addEventListener('change', function () {
+  if (isLoc()) { spSeeking = false; if (locAudio.duration) locAudio.currentTime = this.value / 1000 * locAudio.duration; locDraw(); return; }
   var ms = Math.round(this.value / 1000 * spDur);
   spSeeking = false;
   spPos = ms; spAt = Date.now();
@@ -987,16 +1004,22 @@ function renderPlTabs() {
     h += '<button type="button" class="pl-tab' + (i === S.plCur ? ' on' : '') +
          '" data-i="' + i + '">' + esc(p.name || String(i + 1)) + '</button>';
   });
+  if (loc.length || S.locName)
+    h += '<button type="button" class="pl-tab' + (isLoc() ? ' on' : '') +
+         '" data-i="' + PL_COUNT + '">' + esc(S.locName || String(PL_COUNT + 1)) + '</button>';
   $('plTabs').innerHTML = h;
 }
 
 $('plTabs').addEventListener('click', function (e) {
   var b = e.target.closest('.pl-tab');
   if (!b) return;
+  var was = isLoc();
   S.plCur = +b.dataset.i;
   save();
   renderPlTabs();
-  spShowList();      // только показать треки: играющее не прерываем, пока не выбран трек
+  if (was && !isLoc()) locStop();      // ушли со своих треков — свой трек затихает
+  if (was !== isLoc()) deckSwap();
+  spRender();      // только показать треки: играющее не прерываем, пока не выбран трек
 });
 
 $('btnCfg').addEventListener('click', function () {
@@ -1006,20 +1029,24 @@ $('btnCfg').addEventListener('click', function () {
 });
 
 $('btnCfgSave').addEventListener('click', function () {
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-name'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.pl-name[data-i]'), function (el) {
     S.playlists[+el.dataset.i].name = el.value.trim();
   });
   Array.prototype.forEach.call(document.querySelectorAll('.pl-url'), function (el) {
     S.playlists[+el.dataset.i].url = el.value.trim();
   });
-  if (!S.playlists[S.plCur].url) {
+  S.locName = $('lcName').value.trim();
+  locSelEnd();
+  var wasLoc = isLoc();
+  if (isLoc() ? (!loc.length && !S.locName) : !S.playlists[S.plCur].url) {
     var first = -1;
     S.playlists.forEach(function (p, i) { if (first < 0 && p.url) first = i; });
     S.plCur = first < 0 ? 0 : first;
   }
+  if (wasLoc && !isLoc()) { locStop(); deckSwap(); }
   save();
   renderPlTabs();
-  spShowList();
+  spRender();
   $('cfgBox').hidden = true;
   $('btnCfg').classList.remove('on');
 });
@@ -1055,6 +1082,198 @@ function renderPool() {
 
 /* Свой диалог вместо confirm/prompt: системные окна выбиваются из оформления.
    withInput — поле для слова. Возвращает Promise: false при отказе, иначе текст поля (или true). */
+/* ── Свои треки: пятый плейлист ─────────────────────── */
+/* Файлы выбираются с планшета и лежат в IndexedDB этого браузера — на сайт
+   не выкладываются (чужая музыка, репозиторий публичный). Играет сам пульт:
+   Spotify при старте ставится на паузу, громкость нарастает и затухает.
+   Трек закончился — включается следующий по порядку добавления. */
+
+var LOC_FADE_IN = 1500, LOC_FADE_OUT = 1200;
+var loc = [],               // [{ id, name, order, blob }]
+    locCur = '',            // id трека в деке
+    locPlaying = false,
+    locSel = null,          // режим удаления: { id: true }
+    locUrl = '',
+    locFadeT = 0,
+    locAt = 0,              // когда пульт сам включил свой трек
+    locAudio = new Audio(),
+    locDbP = null;
+
+function isLoc() { return S.plCur === PL_COUNT; }
+
+function locDb() {
+  return locDbP || (locDbP = new Promise(function (res, rej) {
+    var r = indexedDB.open('mafiaHostTool', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('tracks', { keyPath: 'id' }); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  }));
+}
+function locTx(mode, fn) {
+  return locDb().then(function (db) {
+    return new Promise(function (res, rej) {
+      var tx = db.transaction('tracks', mode), st = tx.objectStore('tracks'), out = fn(st);
+      tx.oncomplete = function () { res(out && out.result); };
+      tx.onerror = tx.onabort = function () { rej(tx.error); };
+    });
+  });
+}
+function locLoad() {
+  return locTx('readonly', function (st) { return st.getAll(); }).then(function (all) {
+    loc = (all || []).sort(function (a, b) { return a.order - b.order; });
+  });
+}
+function locInit() {
+  if (!window.indexedDB) return;
+  locLoad().then(function () {
+    renderPlTabs(); locRenderCfg();
+    if (isLoc()) { spRender(); deckSwap(); }
+  }, function () {});
+}
+
+function locTrack(id) { return loc.filter(function (t) { return t.id === id; })[0] || null; }
+function locDurMs() { return (locAudio.duration || 0) * 1000; }
+
+/* Плавность: громкость шагами по 50 мс */
+function locFade(to, ms, then) {
+  clearInterval(locFadeT);
+  var from = locAudio.volume, t0 = Date.now();
+  locFadeT = setInterval(function () {
+    var k = Math.min(1, (Date.now() - t0) / ms);
+    locAudio.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    if (k >= 1) { clearInterval(locFadeT); if (then) then(); }
+  }, 50);
+}
+
+function locPlay(id) {
+  var t = locTrack(id);
+  if (!t) return;
+  if (sp && spPlaying) { spPlaying = false; spApi('PUT', '/me/player/pause').catch(function () {}); }
+  if (locCur !== id) {
+    if (locUrl) URL.revokeObjectURL(locUrl);
+    locUrl = URL.createObjectURL(t.blob);
+    locAudio.src = locUrl;
+    locCur = id;
+  }
+  clearInterval(locFadeT);
+  locAudio.volume = 0;
+  locPlaying = true;
+  locAt = Date.now();
+  locAudio.play().then(function () { locFade(1, LOC_FADE_IN); }, function () { locPlaying = false; locDraw(); });
+  locDraw(); locMark();
+}
+function locPause() {
+  if (!locPlaying) return;
+  locPlaying = false;
+  locFade(0, LOC_FADE_OUT, function () { locAudio.pause(); });
+  locDraw();
+}
+function locStop() { locPause(); }
+function locToggle() {
+  if (locPlaying) { locPause(); return; }
+  locPlay(locCur || (loc[0] && loc[0].id));
+}
+locAudio.addEventListener('ended', function () {
+  var i = loc.indexOf(locTrack(locCur));
+  locPlaying = false;
+  if (i >= 0 && i + 1 < loc.length) locPlay(loc[i + 1].id);
+  else locDraw();
+});
+
+/* Дека в режиме своих треков: название, без исполнителя и обложки */
+function locDraw() {
+  if (!isLoc()) return;
+  var t = locTrack(locCur), d = locDurMs(), p = (locAudio.currentTime || 0) * 1000;
+  $('spTrack').textContent = t ? t.name : '—';
+  $('spArtist').textContent = '';
+  $('spCover').removeAttribute('src');
+  $('spPlay').classList.toggle('is-playing', locPlaying);
+  $('spPlay').setAttribute('aria-label', locPlaying ? 'Pauzė' : 'Groti');
+  if (spSeeking) return;
+  $('spSeek').value = d ? Math.round(p / d * 1000) : 0;
+  $('spSeek').disabled = !d;
+  $('spPos').textContent = mmss(p);
+  $('spDur').textContent = mmss(d);
+}
+locAudio.addEventListener('loadedmetadata', locDraw);
+
+/* Смена вкладки свои ↔ Spotify: дека перерисовывается под источник */
+function deckSwap() {
+  if (isLoc()) { locDraw(); return; }
+  spPlayBtn(); spSeekDraw(); spShow(null); spRefresh();
+}
+
+function locRenderList() {
+  var h = '';
+  loc.forEach(function (t) {
+    h += '<button type="button" class="sp-row" data-lid="' + esc(t.id) + '">' +
+         '<span class="sp-row-name">' + esc(t.name) + '</span></button>';
+  });
+  $('spList').innerHTML = h;
+  locMark();
+}
+function locMark() {
+  if (!isLoc()) return;
+  Array.prototype.forEach.call($('spList').querySelectorAll('.sp-row'), function (r) {
+    r.classList.toggle('on', r.dataset.lid === locCur);
+  });
+}
+
+/* Шестерёнка: список, «+» и корзина */
+function locRenderCfg() {
+  var h = '';
+  loc.forEach(function (t) {
+    h += '<button type="button" class="lc-item' + (locSel && locSel[t.id] ? ' on' : '') +
+         '" data-lid="' + esc(t.id) + '">' + esc(t.name) + '</button>';
+  });
+  $('lcList').innerHTML = h;
+  $('lcList').classList.toggle('sel', !!locSel);
+  $('lcDel').classList.toggle('on', !!locSel);
+  $('lcDel').disabled = !loc.length && !locSel;
+}
+function locSelEnd() { locSel = null; locRenderCfg(); }
+
+$('lcAdd').addEventListener('click', function () { $('lcFile').click(); });
+$('lcFile').addEventListener('change', function () {
+  var files = Array.prototype.slice.call(this.files || []), top = loc.length ? loc[loc.length - 1].order : 0;
+  this.value = '';
+  if (!files.length) return;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();   // чтобы браузер не вычистил
+  var recs = files.map(function (f, i) {
+    return { id: Date.now().toString(36) + '-' + i, name: f.name.replace(/\.[^.]+$/, ''), order: top + i + 1, blob: f };
+  });
+  locTx('readwrite', function (st) { recs.forEach(function (r) { st.put(r); }); }).then(function () {
+    recs.forEach(function (r) { loc.push(r); });
+    locRenderCfg(); renderPlTabs();
+    if (isLoc()) locRenderList();
+  }, function () { ask('Nepavyko išsaugoti'); });
+});
+
+$('lcDel').addEventListener('click', function () {
+  if (!locSel) { locSel = {}; locRenderCfg(); return; }
+  var ids = Object.keys(locSel);
+  if (!ids.length) { locSelEnd(); return; }
+  ask('Pašalinti ' + ids.length + '?').then(function (ok) {
+    if (!ok) { locSelEnd(); return; }
+    locTx('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); }).then(function () {
+      if (locSel && locSel[locCur]) {
+        clearInterval(locFadeT); locAudio.pause(); locPlaying = false; locCur = '';
+        locAudio.removeAttribute('src');
+        if (locUrl) { URL.revokeObjectURL(locUrl); locUrl = ''; }
+      }
+      loc = loc.filter(function (t) { return !locSel[t.id]; });
+      locSelEnd(); renderPlTabs();
+      if (isLoc()) { locRenderList(); locDraw(); }
+    });
+  });
+});
+$('lcList').addEventListener('click', function (e) {
+  var b = e.target.closest('.lc-item');
+  if (!b || !locSel) return;
+  if (locSel[b.dataset.lid]) delete locSel[b.dataset.lid]; else locSel[b.dataset.lid] = true;
+  locRenderCfg();
+});
+
 function ask(text, withInput) {
   var m = $('askModal'), inp = $('askInput');
   $('askText').textContent = text;
@@ -1267,12 +1486,13 @@ function renderAll() {
   $('fNotes').value = S.notes;
   $('fWinner').value = S.winner;
   sendLabel();
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-name'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.pl-name[data-i]'), function (el) {
     el.value = S.playlists[+el.dataset.i].name;
   });
   Array.prototype.forEach.call(document.querySelectorAll('.pl-url'), function (el) {
     el.value = S.playlists[+el.dataset.i].url;
   });
+  $('lcName').value = S.locName;
   renderPlTabs();
   renderTable();
   renderRoles();
@@ -1286,6 +1506,7 @@ setMode('night');
 setNotes(false);
 save();
 
+locInit();
 spLoad();
 spCallback().then(function (back) {
   spRender();
