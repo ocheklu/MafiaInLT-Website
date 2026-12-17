@@ -360,7 +360,7 @@ body.day .day-overlay{
 .pl-row .pl-name{flex:0 0 34%}
 .pl-row .pl-url{flex:1 1 auto;min-width:0}
 
-/* Свои треки (пятый плейлист): «+» и корзина в строке, список под ней */
+/* Свои треки (пятый плейлист): «+» и корзина в строке, список под ней — по корзине */
 .lc-row .pl-name{flex:1 1 auto;min-width:0}
 .lc-btn{
   flex:0 0 var(--tap);width:var(--tap);height:var(--tap);
@@ -372,7 +372,7 @@ body.day .day-overlay{
 .lc-btn:disabled{opacity:.25;pointer-events:none}
 .lc-btn.on{border-color:var(--gold);color:var(--gold)}
 .lc-list{display:flex;flex-direction:column;max-height:220px;overflow-y:auto;margin-top:-4px}
-.lc-list:empty{display:none}
+.lc-list:empty,.lc-list:not(.sel){display:none}   /* список виден только в режиме корзины */
 .lc-item{
   padding:8px 10px;border-radius:var(--r);text-align:left;
   color:var(--muted);font-size:.82rem;
