@@ -8136,7 +8136,7 @@ section {
 /* ============================================
    НОВОСТЬ О ЦЕНАХ ПОД «PASLAUGOS IR KAINOS» (paslaugos.html)
    ============================================
-   Чёрная пилюля. Появление (~1.2s, быстро — чтобы не успели проскочить к
+   Чёрная полоса, радиус 2px как у кнопок сайта. Появление (~1.2s, быстро — чтобы не успели проскочить к
    карточкам): золотая точка → плашка вырастает от неё вправо → текст →
    рисуется стрелка; дальше точка мерцает, а по плашке раз в 7s идёт блик.
    Тап раскрывает вторую фразу. Классы is-pre / is-run / is-live / is-open
@@ -8147,7 +8147,7 @@ section {
 .price-note-btn {
     display: inline-flex; align-items: center; gap: 10px;
     height: 36px; padding: 0 16px 0 14px;
-    border: 1px solid #000; border-radius: 999px; background: #000;
+    border: 1px solid #000; border-radius: 2px; background: #000;
     font: inherit; font-size: .85rem; color: #fff;
     cursor: pointer; white-space: nowrap; overflow: hidden; vertical-align: top; position: relative;
     transition: border-color .3s, background .3s, color .3s, transform .08s;
