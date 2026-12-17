@@ -356,11 +356,14 @@ body.day .day-overlay{
   background:var(--panel);
 }
 
+.pl-cfg,.pl-item{display:flex;flex-direction:column;gap:12px}
+.pl-cfg{max-height:40vh;overflow-y:auto}   /* плейлистов сколько угодно: листается список, кнопки под ним на месте */
+.pl-item{flex:0 0 auto}
 .pl-row{display:flex;gap:8px}
 .pl-row .pl-name{flex:0 0 34%}
 .pl-row .pl-url{flex:1 1 auto;min-width:0}
 
-/* Свои треки (пятый плейлист): «+» и корзина в строке, список под ней — по корзине */
+/* Свои треки: «+» и корзина в строке, список под ней — по корзине */
 .lc-row .pl-name{flex:1 1 auto;min-width:0}
 .lc-btn{
   flex:0 0 var(--tap);width:var(--tap);height:var(--tap);

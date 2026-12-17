@@ -16,7 +16,7 @@ var START_PLAYERS = 10,
     MAX_ROUNDS    = 12,
     MAFIA_MAX     = 3,
     PIN_LEN       = 4,
-    PL_COUNT      = 4;
+    OWN           = 4;   // id вкладки своих треков. У плейлистов id 0–3 (первые четыре) или время добавления
 
 var S = null,          // состояние
     mode = 'night',    // только в памяти: при каждой загрузке — Naktis
@@ -29,6 +29,8 @@ var $ = function (id) { return document.getElementById(id); };
 function newPlayer() { return { id: 'p' + (seq++), name: '', dead: false, votes: [] }; }
 
 function newSpec() { return { role: '', kas: '', ka: [] }; }
+
+function newPl() { return { id: Date.now(), name: '', url: '' }; }
 
 function fit(arr, n) {
   while (arr.length < n) arr.push('');
@@ -69,15 +71,18 @@ function normalize(st) {
     return true;
   }).map(function (n) { return n.trim(); });
   if (!Array.isArray(st.playlists)) st.playlists = [];
-  for (var pi = 0; pi < PL_COUNT; pi++) {
-    var pl = st.playlists[pi];
-    st.playlists[pi] = {
-      name: pl && typeof pl.name === 'string' ? pl.name : '',
-      url:  pl && typeof pl.url  === 'string' ? pl.url  : ''
+  /* id постоянный: к нему привязаны свои треки. В старом состоянии id не было,
+     треки и открытая вкладка ссылались на номер — он и становится id. */
+  st.playlists = st.playlists.map(function (pl, i) {
+    pl = (pl && typeof pl === 'object') ? pl : {};
+    return {
+      id:   typeof pl.id   === 'number' ? pl.id   : i,
+      name: typeof pl.name === 'string' ? pl.name : '',
+      url:  typeof pl.url  === 'string' ? pl.url  : ''
     };
-  }
-  st.playlists.length = PL_COUNT;
-  if (typeof st.plCur !== 'number' || st.plCur < 0 || st.plCur > PL_COUNT) st.plCur = 0;   // PL_COUNT — вкладка своих треков
+  });
+  if (!st.playlists.length) st.playlists.push(newPl());
+  if (st.plCur !== OWN && !st.playlists.some(function (p) { return p.id === st.plCur; })) st.plCur = st.playlists[0].id;
 
   st.rounds = Math.max(1, Math.min(MAX_ROUNDS, (st.rounds | 0) || START_ROUNDS));
   if (!Array.isArray(st.players) || !st.players.length) st.players = [newPlayer()];
@@ -853,7 +858,8 @@ var spLists = {},      // url → { uri, tracks } | { err } | { none }
     spCtx = '';        // плейлист, на котором стоит Spotify
 
 function spHasScope() { return !!(sp && sp.scope && sp.scope.indexOf('playlist-read-private') >= 0); }
-function spCurUrl() { return (S.playlists[S.plCur] && S.playlists[S.plCur].url) || ''; }
+function plById(id) { return S.playlists.filter(function (p) { return p.id === id; })[0] || null; }
+function spCurUrl() { return (plById(S.plCur) || {}).url || ''; }
 
 function spFetchAll(path, out) {
   return spApi('GET', path).then(function (j) {
@@ -1008,13 +1014,13 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 function renderPlTabs() {
   var h = '';
   S.playlists.forEach(function (p, i) {
-    if (!p.url && !p.name && !locIn(i).length) return;
-    h += '<button type="button" class="pl-tab' + (i === S.plCur ? ' on' : '') +
-         '" data-i="' + i + '">' + esc(p.name || String(i + 1)) + '</button>';
+    if (!p.url && !p.name && !locIn(p.id).length) return;
+    h += '<button type="button" class="pl-tab' + (p.id === S.plCur ? ' on' : '') +
+         '" data-i="' + p.id + '">' + esc(p.name || String(i + 1)) + '</button>';
   });
-  if (locIn(PL_COUNT).length || S.locName)
+  if (locIn(OWN).length || S.locName)
     h += '<button type="button" class="pl-tab' + (isLoc() ? ' on' : '') +
-         '" data-i="' + PL_COUNT + '">' + esc(S.locName || String(PL_COUNT + 1)) + '</button>';
+         '" data-i="' + OWN + '">' + esc(S.locName || String(S.playlists.length + 1)) + '</button>';
   $('plTabs').innerHTML = h;
 }
 
@@ -1027,6 +1033,61 @@ $('plTabs').addEventListener('click', function (e) {
   spRender();      // только показать треки: играющее не прерываем, пока не выбран трек
 });
 
+/* Открытая вкладка опустела или удалена — переходим на первый плейлист со ссылкой */
+function plFix() {
+  if (locIn(S.plCur).length || (isLoc() ? S.locName : spCurUrl())) return;
+  S.plCur = (S.playlists.filter(function (p) { return p.url; })[0] || S.playlists[0]).id;
+}
+
+/* Строка плейлиста в шестерёнке. Добавляем и убираем по одной, а не рисуем
+   все заново: в соседних строках может быть несохранённый ввод. */
+function plRow(p) {
+  var box = document.createElement('div');
+  box.className = 'pl-item';
+  box.dataset.pl = p.id;
+  box.innerHTML = '<div class="pl-row">' +
+    '<input type="text" class="pl-name" placeholder="Pavadinimas" autocomplete="off">' +
+    '<input type="text" class="pl-url" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false">' +
+    '<button type="button" class="lc-btn lc-add" data-pl="' + p.id + '"><svg><use></use></svg></button></div>' +
+    '<div class="lc-list" data-pl="' + p.id + '"></div>';
+  box.querySelector('.pl-name').value = p.name;
+  box.querySelector('.pl-url').value = p.url;
+  $('plCfg').appendChild(box);
+}
+function renderPlCfg() {
+  $('plCfg').innerHTML = '';
+  S.playlists.forEach(plRow);
+  locRenderCfg();
+}
+
+$('btnPlAdd').addEventListener('click', function () {
+  var p = newPl();
+  S.playlists.push(p);
+  save();
+  plRow(p);
+  locSelEnd();
+  $('plCfg').lastChild.scrollIntoView({ block: 'nearest' });
+});
+
+/* Плейлист удаляется вместе со своими треками; в самом Spotify ничего не меняется */
+function plDel(id) {
+  var p = plById(id), box = $('plCfg').querySelector('.pl-item[data-pl="' + id + '"]'),
+      ids = locIn(id).map(function (t) { return t.id; }),
+      name = box.querySelector('.pl-name').value.trim() || p.name || String(S.playlists.indexOf(p) + 1);
+  ask('Pašalinti „' + name + '“' + (ids.length ? ' ir savo dainas (' + ids.length + ')' : '') + '?').then(function (ok) {
+    if (!ok) return;
+    locRemove(ids).then(function () {
+      S.playlists.splice(S.playlists.indexOf(p), 1);
+      $('plCfg').removeChild(box);
+      if (!S.playlists.length) { S.playlists.push(newPl()); plRow(S.playlists[0]); }
+      plFix();
+      save();
+      locSelEnd(); renderPlTabs();
+      locDraw(); spRender();
+    }, function () { ask('Nepavyko pašalinti'); });
+  });
+}
+
 $('btnCfg').addEventListener('click', function () {
   var box = $('cfgBox');
   box.hidden = !box.hidden;
@@ -1034,19 +1095,14 @@ $('btnCfg').addEventListener('click', function () {
 });
 
 $('btnCfgSave').addEventListener('click', function () {
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-name[data-i]'), function (el) {
-    S.playlists[+el.dataset.i].name = el.value.trim();
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-url'), function (el) {
-    S.playlists[+el.dataset.i].url = el.value.trim();
+  Array.prototype.forEach.call($('plCfg').children, function (box) {
+    var p = plById(+box.dataset.pl);
+    p.name = box.querySelector('.pl-name').value.trim();
+    p.url  = box.querySelector('.pl-url').value.trim();
   });
   S.locName = $('lcName').value.trim();
   locSelEnd();
-  if (isLoc() ? (!locIn(PL_COUNT).length && !S.locName) : (!S.playlists[S.plCur].url && !locIn(S.plCur).length)) {
-    var first = -1;
-    S.playlists.forEach(function (p, i) { if (first < 0 && p.url) first = i; });
-    S.plCur = first < 0 ? 0 : first;
-  }
+  plFix();
   save();
   renderPlTabs();
   spRender();
@@ -1085,15 +1141,15 @@ function renderPool() {
 
 /* Свой диалог вместо confirm/prompt: системные окна выбиваются из оформления.
    withInput — поле для слова. Возвращает Promise: false при отказе, иначе текст поля (или true). */
-/* ── Свои треки: пятая вкладка и добавки к плейлистам ── */
+/* ── Свои треки: последняя вкладка и добавки к плейлистам ── */
 /* Файлы выбираются с планшета и лежат в IndexedDB этого браузера — на сайт
    не выкладываются (чужая музыка, репозиторий публичный). Играет сам пульт:
    Spotify при старте ставится на паузу, громкость нарастает и затухает.
-   Трек пятой вкладки закончился — включается следующий по порядку добавления;
+   Трек этой вкладки закончился — включается следующий по порядку добавления;
    трек, добавленный к плейлисту Spotify, — включается этот плейлист. */
 
 var LOC_FADE_IN = 1500, LOC_FADE_OUT = 1200;
-var loc = [],               // [{ id, name, order, blob, pl }], pl — номер плейлиста, null — пятая вкладка
+var loc = [],               // [{ id, name, order, blob, pl }], pl — id плейлиста, null — вкладка своих треков
     locCur = '',            // id трека в деке
     locPlaying = false,
     locSel = null,          // режим удаления: { id: true }
@@ -1104,7 +1160,7 @@ var loc = [],               // [{ id, name, order, blob, pl }], pl — номе�
     locDbP = null,
     deckLoc = false;        // в деке свой трек, а не Spotify; от открытой вкладки не зависит
 
-function isLoc() { return S.plCur === PL_COUNT; }
+function isLoc() { return S.plCur === OWN; }
 
 function locDb() {
   return locDbP || (locDbP = new Promise(function (res, rej) {
@@ -1137,7 +1193,7 @@ function locInit() {
 }
 
 function locTrack(id) { return loc.filter(function (t) { return t.id === id; })[0] || null; }
-function locPl(t) { return typeof t.pl === 'number' ? t.pl : PL_COUNT; }
+function locPl(t) { return typeof t.pl === 'number' && plById(t.pl) ? t.pl : OWN; }
 function locIn(pl) { return loc.filter(function (t) { return locPl(t) === pl; }); }
 function locDurMs() { return (locAudio.duration || 0) * 1000; }
 
@@ -1180,14 +1236,14 @@ function locPause() {
 function locStop() { locPause(); }
 function locToggle() {
   if (locPlaying) { locPause(); return; }
-  var first = locIn(PL_COUNT)[0];
+  var first = locIn(OWN)[0];
   locPlay(locCur || (first && first.id));
 }
 locAudio.addEventListener('ended', function () {
   if (!locPlaying) return;           // доиграл, пока затихал, — следующий не включаем
   var t = locTrack(locCur), list = t ? locIn(locPl(t)) : [], next = list[list.indexOf(t) + 1];
   locPlaying = false;
-  if (t && locPl(t) !== PL_COUNT && locToSpotify(S.playlists[locPl(t)].url)) return;
+  if (t && locPl(t) !== OWN && locToSpotify(plById(locPl(t)).url)) return;
   if (next) locPlay(next.id);
   else locDraw();
 });
@@ -1247,7 +1303,7 @@ function locRows(pl) {
   }).join('');
 }
 function locRenderList() {
-  $('spList').innerHTML = locRows(PL_COUNT);
+  $('spList').innerHTML = locRows(OWN);
   locMark();
 }
 function locMark() {
@@ -1256,7 +1312,8 @@ function locMark() {
   });
 }
 
-/* Шестерёнка: у каждой вкладки «+» и список своих треков, корзина одна на все */
+/* Шестерёнка: у каждой вкладки «+» и список своих треков, корзина одна на все.
+   В режиме корзины «+» у плейлиста сам становится корзиной — удалить плейлист. */
 function locRenderCfg() {
   Array.prototype.forEach.call(document.querySelectorAll('.lc-list'), function (box) {
     box.innerHTML = locIn(+box.dataset.pl).map(function (t) {
@@ -1266,14 +1323,21 @@ function locRenderCfg() {
     box.classList.toggle('sel', !!locSel);
   });
   $('lcDel').classList.toggle('on', !!locSel);
-  $('lcDel').disabled = !loc.length && !locSel;
+  Array.prototype.forEach.call($('plCfg').querySelectorAll('.lc-add'), function (b) {
+    b.querySelector('use').setAttribute('href', locSel ? '#ico-trash' : '#ico-plus');
+    b.setAttribute('aria-label', locSel ? 'Pašalinti playlist' : 'Pridėti dainų');
+  });
 }
 function locSelEnd() { locSel = null; locRenderCfg(); }
 
-var locAddTo = PL_COUNT;
+var locAddTo = OWN;
 $('cfgBox').addEventListener('click', function (e) {
   var b = e.target.closest('.lc-add');
-  if (b) { locAddTo = +b.dataset.pl; $('lcFile').click(); }
+  if (!b) return;
+  var id = +b.dataset.pl;
+  if (locSel && id !== OWN) { plDel(id); return; }
+  locAddTo = id;
+  $('lcFile').click();
 });
 $('lcFile').addEventListener('change', function () {
   var files = Array.prototype.slice.call(this.files || []), top = loc.length ? loc[loc.length - 1].order : 0;
@@ -1282,7 +1346,7 @@ $('lcFile').addEventListener('change', function () {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();   // чтобы браузер не вычистил
   var recs = files.map(function (f, i) {
     return { id: Date.now().toString(36) + '-' + i, name: f.name.replace(/\.[^.]+$/, ''), order: top + i + 1, blob: f,
-             pl: locAddTo < PL_COUNT ? locAddTo : null };
+             pl: locAddTo === OWN ? null : locAddTo };
   });
   locTx('readwrite', function (st) { recs.forEach(function (r) { st.put(r); }); }).then(function () {
     recs.forEach(function (r) { loc.push(r); });
@@ -1290,19 +1354,26 @@ $('lcFile').addEventListener('change', function () {
   }, function () { ask('Nepavyko išsaugoti'); });
 });
 
+/* Стереть треки; играющий среди них обрывается */
+function locRemove(ids) {
+  if (!ids.length) return Promise.resolve();
+  return locTx('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); }).then(function () {
+    if (ids.indexOf(locCur) >= 0) {
+      clearInterval(locFadeT); locAudio.pause(); locPlaying = false; locCur = '';
+      locAudio.removeAttribute('src');
+      if (locUrl) { URL.revokeObjectURL(locUrl); locUrl = ''; }
+    }
+    loc = loc.filter(function (t) { return ids.indexOf(t.id) < 0; });
+  });
+}
+
 $('lcDel').addEventListener('click', function () {
   if (!locSel) { locSel = {}; locRenderCfg(); return; }
   var ids = Object.keys(locSel);
   if (!ids.length) { locSelEnd(); return; }
   ask('Pašalinti ' + ids.length + '?').then(function (ok) {
     if (!ok) { locSelEnd(); return; }
-    locTx('readwrite', function (st) { ids.forEach(function (id) { st.delete(id); }); }).then(function () {
-      if (locSel && locSel[locCur]) {
-        clearInterval(locFadeT); locAudio.pause(); locPlaying = false; locCur = '';
-        locAudio.removeAttribute('src');
-        if (locUrl) { URL.revokeObjectURL(locUrl); locUrl = ''; }
-      }
-      loc = loc.filter(function (t) { return !locSel[t.id]; });
+    locRemove(ids).then(function () {
       locSelEnd(); renderPlTabs();
       locDraw(); spRender();
     });
@@ -1527,12 +1598,7 @@ function renderAll() {
   $('fNotes').value = S.notes;
   $('fWinner').value = S.winner;
   sendLabel();
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-name[data-i]'), function (el) {
-    el.value = S.playlists[+el.dataset.i].name;
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.pl-url'), function (el) {
-    el.value = S.playlists[+el.dataset.i].url;
-  });
+  renderPlCfg();
   $('lcName').value = S.locName;
   renderPlTabs();
   renderTable();

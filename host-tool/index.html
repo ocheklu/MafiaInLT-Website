@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- ?v= менять при каждой правке style.css или app.js: Pages кэширует их на 10 минут -->
-<link rel="stylesheet" href="style.css?v=20261217-4">
+<link rel="stylesheet" href="style.css?v=20261217-5">
 <script>try { if (localStorage.getItem('mafiaHostTool.gate') === 'ok') document.documentElement.classList.add('unlocked'); } catch (e) {}</script>
 </head>
 <body data-tab="sablonas">
@@ -117,18 +117,14 @@
       <button type="button" id="btnCfg" class="cfg">⚙️</button>
     </div>
     <div class="cfg-box" id="cfgBox" hidden>
-      <div class="pl-row"><input type="text" class="pl-name" data-i="0" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="0" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"><button type="button" class="lc-btn lc-add" data-pl="0" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button></div>
-      <div class="lc-list" data-pl="0"></div>
-      <div class="pl-row"><input type="text" class="pl-name" data-i="1" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="1" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"><button type="button" class="lc-btn lc-add" data-pl="1" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button></div>
-      <div class="lc-list" data-pl="1"></div>
-      <div class="pl-row"><input type="text" class="pl-name" data-i="2" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="2" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"><button type="button" class="lc-btn lc-add" data-pl="2" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button></div>
-      <div class="lc-list" data-pl="2"></div>
-      <div class="pl-row"><input type="text" class="pl-name" data-i="3" placeholder="Pavadinimas" autocomplete="off"><input type="text" class="pl-url" data-i="3" placeholder="Spotify nuoroda" autocomplete="off" spellcheck="false"><button type="button" class="lc-btn lc-add" data-pl="3" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button></div>
-      <div class="lc-list" data-pl="3"></div>
+      <div class="pl-cfg" id="plCfg"></div>
       <div class="pl-row lc-row"><input type="text" class="pl-name" id="lcName" placeholder="Pavadinimas" autocomplete="off"><button type="button" class="lc-btn lc-add" data-pl="4" aria-label="Pridėti dainų"><svg><use href="#ico-plus"></use></svg></button><button type="button" class="lc-btn" id="lcDel" aria-label="Pašalinti dainas"><svg><use href="#ico-trash"></use></svg></button><input type="file" id="lcFile" accept="audio/*" multiple hidden></div>
       <div class="lc-list" data-pl="4"></div>
-      <button type="button" id="btnCfgSave" class="act">Išsaugoti</button>
-      <button type="button" id="btnSpOut" class="act" hidden>Atsijungti nuo Spotify</button>
+      <div class="block-acts">
+        <button type="button" id="btnCfgSave" class="act">Išsaugoti</button>
+        <button type="button" id="btnSpOut" class="act" hidden>Atsijungti nuo Spotify</button>
+        <button type="button" id="btnPlAdd" class="act">Pridėti playlist</button>
+      </div>
     </div>
     <div class="player-wrap">
       <div class="sp-login" id="spLogin">
@@ -205,6 +201,6 @@
   <div class="pin-grid" id="gateGrid"></div>
 </div>
 
-<script src="app.js?v=20261217-3"></script>
+<script src="app.js?v=20261217-4"></script>
 </body>
 </html>
