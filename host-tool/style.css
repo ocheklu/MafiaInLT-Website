@@ -357,7 +357,8 @@ body.day .day-overlay{
 }
 
 .pl-cfg,.pl-item{display:flex;flex-direction:column;gap:12px}
-.pl-cfg{max-height:40vh;overflow-y:auto}   /* плейлистов сколько угодно: листается список, кнопки под ним на месте */
+/* Шестерёнка открыта — плеер скрыт, всё место настройкам (музыка не прерывается) */
+.cfg-box:not([hidden]) + .player-wrap{display:none}
 .pl-item{flex:0 0 auto}
 .pl-row{display:flex;gap:8px}
 .pl-row .pl-name{flex:0 0 34%}
@@ -656,6 +657,10 @@ html.unlocked .gate{display:none}
      плеера уходит под нижний край экрана */
   .col-right{position:sticky;top:22px;height:calc(100vh - 137px)}
   .player-wrap{flex:1 1 auto;min-height:0}
+  /* плейлистов сколько угодно: листается их список, кнопки под ним на месте */
+  .cfg-box{min-height:0}
+  .cfg-box > *{flex:0 0 auto}
+  .cfg-box > .pl-cfg{flex:0 1 auto;min-height:0;overflow-y:auto}
 }
 
 /* ── Портретная: вкладки ─────────────────────────────── */
