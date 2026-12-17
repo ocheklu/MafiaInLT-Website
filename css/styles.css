@@ -8132,3 +8132,64 @@ section {
     .page-anchors .container > a:first-child { margin-left: auto; }
     .page-anchors .container > a:last-child { margin-right: auto; }
 }
+
+/* ============================================
+   НОВОСТЬ О ЦЕНАХ ПОД «PASLAUGOS IR KAINOS» (paslaugos.html)
+   ============================================
+   Чёрная пилюля. Появление (~1.2s, быстро — чтобы не успели проскочить к
+   карточкам): золотая точка → плашка вырастает от неё вправо → текст →
+   рисуется стрелка; дальше точка мерцает, а по плашке раз в 7s идёт блик.
+   Тап раскрывает вторую фразу. Классы is-pre / is-run / is-live / is-open
+   ставит js/main.js; is-pre он же вешает при загрузке, поэтому без JS
+   плашка просто видна сразу. */
+.services-cards-section .section-heading:has(+ .price-note) { margin-bottom: 0; }
+.price-note { text-align: center; margin: 1.25rem 0 3.5rem; }
+.price-note-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    height: 36px; padding: 0 16px 0 14px;
+    border: 1px solid #000; border-radius: 999px; background: #000;
+    font: inherit; font-size: .85rem; color: #fff;
+    cursor: pointer; white-space: nowrap; overflow: hidden; vertical-align: top; position: relative;
+    transition: border-color .3s, background .3s, color .3s, transform .08s;
+}
+.price-note-dot { width: 7px; height: 7px; border-radius: 50%; background: #c9a84c; flex: 0 0 auto; position: relative; }
+.price-note-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #c9a84c; opacity: 0; }
+.price-note-chev { width: 10px; height: 10px; flex: 0 0 auto; transition: transform .35s cubic-bezier(.33,1,.68,1); }
+.price-note-chev path { stroke-dasharray: 12; stroke-dashoffset: 0; }
+@media (hover: hover) { .price-note-btn:hover { border-color: #222; background: #222; } }
+.price-note-btn:active { transform: scale(.985); }
+
+.price-note.is-pre .price-note-btn { width: 37px; border-color: transparent; background: transparent; }
+.price-note.is-pre .price-note-dot { transform: scale(0); }
+.price-note.is-pre .price-note-txt { opacity: 0; }
+.price-note.is-pre .price-note-chev path { stroke-dashoffset: 12; }
+.price-note.is-run .price-note-btn { transition: width .6s cubic-bezier(.65,0,.35,1) .2s, border-color .35s ease .15s, background .35s ease .15s; }
+.price-note.is-run .price-note-dot { transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.price-note.is-run .price-note-txt { transition: opacity .35s ease .55s; }
+.price-note.is-run .price-note-chev path { transition: stroke-dashoffset .3s ease .8s; }
+.price-note.is-live .price-note-dot::after { animation: priceNotePing 2.4s cubic-bezier(.22,1,.36,1) infinite; }
+@keyframes priceNotePing { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(3); opacity: 0; } }
+.price-note.is-live .price-note-btn::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.32), transparent);
+    animation: priceNoteShine 7s ease-in-out .4s infinite;
+}
+@keyframes priceNoteShine { 0% { left: -60%; } 16%, 100% { left: 120%; } }
+
+.price-note-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.33,1,.68,1), opacity .45s; }
+.price-note-more > div { overflow: hidden; }
+.price-note-more p { max-width: 520px; margin: 12px auto 0; font-size: .85rem; line-height: 1.6; color: #888; text-wrap: balance; }
+.price-note.is-open .price-note-more { grid-template-rows: 1fr; opacity: 1; }
+.price-note.is-open .price-note-chev { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .price-note.is-run .price-note-btn, .price-note.is-run .price-note-dot,
+    .price-note.is-run .price-note-txt, .price-note.is-run .price-note-chev path { transition: none; }
+    .price-note.is-live .price-note-dot::after,
+    .price-note.is-live .price-note-btn::after { animation: none; }
+}
+@media (max-width: 768px) {
+    .price-note { margin: 1rem 0 2.5rem; }
+    .price-note-btn { font-size: .8rem; }
+    .price-note-more p { font-size: .8rem; padding: 0 10px; }
+}

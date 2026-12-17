@@ -262,6 +262,12 @@
 <section class="services-cards-section" id="kaina">
     <div class="container">
         <h2 class="section-heading scroll-reveal">Paslaugos ir kainos</h2>
+        <!-- Новость о ценах: точка → плашка растёт → стрелка; тап раскрывает условие.
+             Анимация и тап — js/main.js, стили — конец css/styles.css -->
+        <div class="price-note">
+            <button class="price-note-btn" type="button" aria-expanded="false"><span class="price-note-dot"></span><span class="price-note-txt">Nuo vasario 1 d. paslaugų kainos didės</span><svg class="price-note-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+            <div class="price-note-more"><div><p>Iki sausio 31 d. (nepriklausomai nuo renginio datos) visas paslaugas galėsite užsisakyti dabartinėmis kainomis.</p></div></div>
+        </div>
         <!-- Desktop Grid -->
         <div class="services-desktop" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; max-width: 1200px; margin: 0 auto;">
             

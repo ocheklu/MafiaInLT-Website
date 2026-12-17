@@ -1278,3 +1278,42 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 });
+
+// Новость о ценах под «Paslaugos ir kainos» (paslaugos.html, разметка .price-note).
+// Появление при попадании на экран: точка → плашка растёт → текст → стрелка.
+// Наблюдатель плюс ручная проверка на скролле: в фоновой вкладке наблюдатель молчит.
+(function () {
+    var box = document.querySelector('.price-note');
+    if (!box) return;
+    var btn = box.querySelector('.price-note-btn');
+    box.classList.add('is-pre');                      // в разметке его нет: без JS плашка видна сразу
+
+    function show() { box.classList.remove('is-pre', 'is-run'); box.classList.add('is-live'); btn.style.width = ''; }
+    function play() {
+        var w = btn.style.width;                     // полная ширина — по содержимому
+        box.classList.remove('is-pre'); btn.style.width = 'auto';
+        var full = btn.getBoundingClientRect().width;
+        box.classList.add('is-pre'); btn.style.width = w;
+        btn.getBoundingClientRect();                 // зафиксировать стартовый кадр
+        box.classList.add('is-run');
+        setTimeout(function () { box.classList.remove('is-pre'); btn.style.width = full + 'px'; }, 30);
+        setTimeout(show, 1200);
+    }
+
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        show();
+    } else {
+        var done = false, io;
+        var go = function () { if (done) return; done = true; io.disconnect(); removeEventListener('scroll', chk); setTimeout(play, 80); };
+        var chk = function () { var r = box.getBoundingClientRect(); if (r.top < innerHeight * .9 && r.bottom > 0) go(); };
+        io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) go(); }, { threshold: .5 });
+        io.observe(box);
+        addEventListener('scroll', chk, { passive: true });
+        if (document.readyState === 'complete') chk(); else addEventListener('load', chk);
+    }
+
+    btn.addEventListener('click', function () {
+        if (box.classList.contains('is-pre') || box.classList.contains('is-run')) return;
+        btn.setAttribute('aria-expanded', box.classList.toggle('is-open'));
+    });
+})();
