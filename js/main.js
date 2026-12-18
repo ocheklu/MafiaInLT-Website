@@ -1317,3 +1317,47 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.setAttribute('aria-expanded', box.classList.toggle('is-open'));
     });
 })();
+
+/* Новогодние шары в шапке: только с 18 декабря по 10 января. Стили — в конце styles.css.
+   Десктоп — в пустом месте между «Mafia Online» и глобусом, телефон и планшет — между логотипом и глобусом. */
+(function () {
+    var d = new Date(), m = d.getMonth(), day = d.getDate();
+    if (!((m === 11 && day >= 18) || (m === 0 && day <= 10))) return;
+    var nav = document.querySelector('.navbar'), logo = nav && nav.querySelector('.logo');
+    if (!logo) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+    var svg = el('svg', { 'class': 'xmas-balls', 'aria-hidden': 'true' });
+    var defs = el('defs', {}, svg), gr = el('radialGradient', { id: 'xmasBall', cx: '.35', cy: '.32', r: '.75' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#a3324a' }, gr);
+    el('stop', { offset: '.55', 'stop-color': '#6e1528' }, gr);
+    el('stop', { offset: '1', 'stop-color': '#3a0812' }, gr);
+    nav.insertBefore(svg, nav.firstChild);
+    var mq = window.matchMedia('(max-width: 1024.98px)');
+
+    function draw() {
+        Array.prototype.slice.call(svg.querySelectorAll('.xmas-ball')).forEach(function (g) { svg.removeChild(g); });
+        var mob = mq.matches, nb = nav.getBoundingClientRect(), sw = nav.querySelector('.language-switcher');
+        var left = mob ? logo : nav.querySelector('.nav-menu > li:last-child');
+        if (!left || !sw) return;
+        var lr = left.getBoundingClientRect().right - nb.left, right = mob ? sw : (sw.querySelector('.lang-trigger') || sw);
+        var rl = right.getBoundingClientRect().left - nb.left;
+        var c = (lr + rl) / 2, sp = mob ? 22 : 30;
+        var xs = [c - sp, c, c + sp], ls = mob ? [10, 26, 4] : [22, 48, 8], rs = mob ? [7, 9, 6] : [10, 13, 9];
+        if (rl - lr < sp * 2 + rs[1] * 4) return;               // тесно — без шаров
+        xs.forEach(function (x, i) {
+            var s = ls[i], r = rs[i], y = -1;
+            var g = el('g', { 'class': 'xmas-ball', style: 'transform-origin:' + x + 'px ' + y + 'px' }, svg);
+            el('line', { x1: x, y1: y, x2: x, y2: y + s, stroke: '#b9a26a', 'stroke-width': .8 }, g);
+            el('rect', { x: x - r * .28, y: y + s - 1, width: r * .56, height: r * .36, rx: 1, fill: '#c9a84c' }, g);
+            el('circle', { cx: x, cy: y + s + r * 1.3, r: r, fill: 'url(#xmasBall)' }, g);
+            el('ellipse', { cx: x - r * .35, cy: y + s + r * .9, rx: r * .22, ry: r * .13, fill: '#fff', opacity: .45,
+                transform: 'rotate(-35 ' + (x - r * .35) + ' ' + (y + s + r * .9) + ')' }, g);
+        });
+    }
+    var t;
+    window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+    window.addEventListener('load', draw);
+    draw();
+})();

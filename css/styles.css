@@ -8189,7 +8189,22 @@ section {
     .price-note.is-live .price-note-btn::after { animation: none; }
 }
 @media (max-width: 768px) {
-    .price-note { margin: 1rem 0 2.5rem; }
+    .price-note { margin: 1rem 0 1rem; }
     .price-note-btn { font-size: .8rem; }
     .price-note-more p { font-size: .8rem; padding: 0 10px; }
 }
+
+/* ===== Новогодние шары в шапке (18 декабря – 10 января) =====
+   Три бордовых шара на золотых нитках свисают с верхнего края шапки в пустом месте
+   между «Mafia Online» и глобусом (на телефоне и планшете — между логотипом и глобусом).
+   SVG вставляет js/main.js только в эти даты, место считает по реальным элементам.
+   Качаются вокруг точки крепления нитки (transform-box: view-box), иначе верх нитки отрывается. */
+.xmas-balls { position: absolute; top: 0; left: 0; width: 100%; height: 100px; overflow: visible; pointer-events: none; }
+.xmas-ball { transform-box: view-box; animation: xmasSway 5s ease-in-out infinite; }
+.xmas-ball:nth-of-type(2) { animation-duration: 6.2s; animation-delay: -2s; }
+.xmas-ball:nth-of-type(3) { animation-duration: 5.6s; animation-delay: -4s; }
+@keyframes xmasSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+body.menu-open .xmas-balls { display: none; }
+.xmas-balls { transition: opacity .25s ease; }
+.navbar:has(.language-switcher.open) .xmas-balls { opacity: 0; }   /* коды языков выезжают на место шаров */
+@media (prefers-reduced-motion: reduce) { .xmas-ball { animation: none; } }
