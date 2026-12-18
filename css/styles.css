@@ -777,17 +777,14 @@ html.lang-leaving body {
 .hero p {
     font-size: 1.25rem;
     margin-bottom: 2rem;
+    text-wrap: balance;   /* без висящего последнего слова на десктопе */
 }
-
-.hero-desc-desktop { display: none; }
 
 /* Перенос строки в H1 только на телефоне: „…pagal“ / „Oleg Čeklu metodiką“.
    На десктопе заголовок в одну строку, перенос выключается. */
 .hero-br-mobile { display: inline; }
 
 @media (min-width: 769px) {
-    .hero-desc-mobile  { display: none; }
-    .hero-desc-desktop { display: block; }
     .hero-br-mobile   { display: none; }
 }
 
